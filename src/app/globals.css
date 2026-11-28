@@ -26,6 +26,17 @@
   --animate-fade: fade 220ms ease;
   --animate-spin-slow: spin 18s linear infinite;
 
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
   @keyframes fade {
     from {
       opacity: 0;
@@ -71,6 +82,7 @@
 @layer components {
   /* Mixed-type headlines: an <em> inside a display heading switches to the italic serif */
   .mix em {
+    color: var(--accent, var(--color-red));
     font-family: var(--font-serif);
     font-style: italic;
     font-weight: 400;
@@ -80,9 +92,36 @@
     line-height: 0.8;
   }
 
+  /* Halftone dot field for dark panels */
+  .halftone {
+    background-image: radial-gradient(rgb(243 238 228 / 0.11) 1.1px, transparent 1.3px);
+    background-size: 9px 9px;
+    mask-image: radial-gradient(75% 70% at 50% 50%, #000 30%, transparent 85%);
+  }
+
+  /* Paper grain over the whole page */
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0.07;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Slide up as a section scrolls into view (where supported) */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+
   /* Hollow poster lettering */
   .outline-text {
-    color: transparent;
+    -webkit-text-fill-color: transparent;
     -webkit-text-stroke: 2px currentColor;
   }
 

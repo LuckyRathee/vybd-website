@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 
 type Variant = "primary" | "secondary" | "dark";
 
@@ -74,7 +74,7 @@ export function Ticker({ items, className = "" }: { items: string[]; className?:
         <span key={i} className="flex items-center">
           <span className="mx-5 text-red">✦</span>
           {i % 2 ? (
-            <em className="font-serif text-[1.35em] leading-none font-normal tracking-normal normal-case">{item}</em>
+            <em className={`font-serif text-[1.35em] leading-none font-normal tracking-normal normal-case ${["text-violet", "text-blue", "text-paper"][Math.floor(i / 2) % 3]}`}>{item}</em>
           ) : (
             item
           )}
@@ -96,9 +96,17 @@ export function Ticker({ items, className = "" }: { items: string[]; className?:
   );
 }
 
-export function SectionTitle({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function SectionTitle({
+  children,
+  className = "",
+  style,
+}: {
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+}) {
   return (
-    <h2 className={`mix font-display text-[40px] leading-[0.95] tracking-[0.005em] uppercase md:text-6xl ${className}`}>
+    <h2 style={style} className={`mix font-display text-[40px] leading-[0.95] tracking-[0.005em] uppercase md:text-6xl ${className}`}>
       {children}
     </h2>
   );

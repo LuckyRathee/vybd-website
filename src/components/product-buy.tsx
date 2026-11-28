@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { HoodieArt } from "@/components/hoodie-art";
+import { Stage } from "@/components/stage";
 import { Button } from "@/components/ui";
 import { formatPrice, garmentTypeLabel } from "@/lib/format";
 import { SIZES, type Design, type Size, type VersionKey } from "@/lib/types";
@@ -33,10 +34,22 @@ export function ProductBuy({ design }: { design: Design }) {
   return (
     <div className="grid gap-6 md:grid-cols-[1.1fr_1fr] md:gap-10">
       {/* Gallery */}
-      <div className="-mx-4 border-b-[3px] border-ink bg-ink md:mx-0 md:rounded-3xl md:border-[3px] md:shadow-hard-lg">
-        <div className="flex aspect-square items-center justify-center md:aspect-[4/5]">
-          <HoodieArt key={version} design={design} version={version} className="w-[62%] animate-fade" />
-        </div>
+      <div className="-mx-4 md:sticky md:top-28 md:mx-0 md:self-start">
+        <Stage
+          glow={current.artworkHex}
+          word={design.name.split(" ")[0]}
+          className="flex aspect-square items-center justify-center border-b-[3px] border-ink md:aspect-[4/5] md:rounded-3xl md:border-[3px] md:shadow-hard-lg"
+        >
+          <HoodieArt
+            key={version}
+            design={design}
+            version={version}
+            className="w-[62%] animate-fade drop-shadow-[0_20px_34px_rgba(0,0,0,0.6)]"
+          />
+          <span className="absolute top-4 left-4 rounded-md border-[2.5px] border-ink bg-paper px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
+            {current.label}
+          </span>
+        </Stage>
       </div>
 
       {/* Buy area */}

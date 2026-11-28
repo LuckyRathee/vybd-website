@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type CSSProperties } from "react";
 import { HoodieArt } from "@/components/hoodie-art";
 import { ProductBuy } from "@/components/product-buy";
 import { ProductCard } from "@/components/product-card";
@@ -69,7 +69,7 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
       </section>
 
       <section className="pt-12" aria-labelledby="details-title">
-        <SectionTitle>
+        <SectionTitle style={{ "--accent": "#a784ff" } as CSSProperties}>
           <span id="details-title">Up <em>close</em></span>
         </SectionTitle>
         <ul className="mt-5 grid grid-cols-3 gap-3 md:gap-5">
@@ -87,7 +87,7 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
       </section>
 
       <section className="pt-12" aria-labelledby="match-title">
-        <SectionTitle>
+        <SectionTitle style={{ "--accent": "#5c7cfa" } as CSSProperties}>
           <span id="match-title">The <em>other</em> one</span>
         </SectionTitle>
         <div className="mt-5 flex items-center gap-4 rounded-2xl border-[3px] border-dashed border-ink bg-white p-3 md:max-w-xl">

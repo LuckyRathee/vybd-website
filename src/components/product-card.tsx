@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HoodieArt } from "@/components/hoodie-art";
+import { Stage } from "@/components/stage";
 import { Sticker } from "@/components/ui";
 import { isSoldOut } from "@/lib/catalogue";
 import { formatPrice, garmentTypeLabel } from "@/lib/format";
@@ -13,8 +14,11 @@ export function ProductCard({ design, tilt = 0 }: { design: Design; tilt?: numbe
       style={{ transform: `rotate(${tilt}deg)` }}
       className="tilt group relative block overflow-hidden rounded-2xl border-[3px] border-ink bg-white shadow-hard"
     >
-      <div className="relative flex aspect-[4/5] items-center justify-center border-b-[3px] border-ink bg-ink">
-        <HoodieArt design={design} className="w-[68%] transition-transform duration-300 group-hover:scale-[1.04]" />
+      <Stage glow={design.versions[0].artworkHex} className="flex aspect-[4/5] items-center justify-center border-b-[3px] border-ink">
+        <HoodieArt
+          design={design}
+          className="w-[68%] drop-shadow-[0_16px_26px_rgba(0,0,0,0.55)] transition-transform duration-300 group-hover:scale-[1.05] group-hover:-rotate-2"
+        />
         {design.garmentType && (
           <span className="absolute top-3 left-3 rounded-md border-[2.5px] border-ink bg-paper px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
             {garmentTypeLabel[design.garmentType]}
@@ -25,7 +29,7 @@ export function ProductCard({ design, tilt = 0 }: { design: Design; tilt?: numbe
             Sold out
           </Sticker>
         )}
-      </div>
+      </Stage>
       <div className="flex items-end justify-between gap-3 px-4 pt-3 pb-4">
         <div>
           <h3 className="font-display text-[30px] leading-[0.9] tracking-[0.005em] uppercase">

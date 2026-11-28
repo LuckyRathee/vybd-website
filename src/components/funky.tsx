@@ -56,10 +56,12 @@ export function Scribble({
   children,
   arrow = "none",
   rotate = -5,
+  tone = "red",
   className = "",
 }: {
   children: ReactNode;
   arrow?: "down" | "left" | "right" | "none";
+  tone?: "red" | "violet" | "blue" | "ink" | "paper";
   rotate?: number;
   className?: string;
 }) {
@@ -71,7 +73,7 @@ export function Scribble({
   return (
     <span
       aria-hidden
-      className={`pointer-events-none inline-flex items-start gap-1 font-marker text-red select-none ${className}`}
+      className={`pointer-events-none inline-flex items-start gap-1 font-marker select-none ${toneText[tone]} ${className}`}
       style={{ transform: `rotate(${rotate}deg)` }}
     >
       {arrow === "left" && <Arrow d={arrows.left} />}
@@ -80,6 +82,14 @@ export function Scribble({
     </span>
   );
 }
+
+const toneText = {
+  red: "text-red",
+  violet: "text-violet",
+  blue: "text-blue",
+  ink: "text-ink",
+  paper: "text-paper",
+} as const;
 
 function Arrow({ d }: { d: string }) {
   return (

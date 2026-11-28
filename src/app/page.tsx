@@ -1,10 +1,14 @@
 import Link from "next/link";
-import { OutlineWord, Scribble, SpinBadge } from "@/components/funky";
+import type { CSSProperties } from "react";
+import { Scribble, SpinBadge } from "@/components/funky";
 import { HoodieArt } from "@/components/hoodie-art";
 import { SpecTiles } from "@/components/spec-tiles";
-import { ButtonLink, Chip, SectionTitle, Ticker } from "@/components/ui";
+import { Stage } from "@/components/stage";
+import { ButtonLink, Chip, SectionTitle, Sticker, Ticker } from "@/components/ui";
 import { getDesigns } from "@/lib/catalogue";
 import { formatPrice, garmentTypeLabel } from "@/lib/format";
+
+const accent = (hex: string) => ({ "--accent": hex }) as CSSProperties;
 
 export default async function HomePage() {
   const designs = await getDesigns();
@@ -25,7 +29,7 @@ export default async function HomePage() {
             <span className="inline-block -rotate-2 border-[3px] border-ink bg-red px-3 pt-1 pb-0.5 font-display text-[clamp(34px,10vw,58px)] leading-none text-white shadow-[4px_4px_0_var(--color-ink)]">
               350 GSM
             </span>
-            <Scribble rotate={-8} className="text-[19px] md:text-2xl">
+            <Scribble rotate={-8} tone="violet" className="text-[19px] md:text-2xl">
               feel the
               <br />
               weight
@@ -33,7 +37,7 @@ export default async function HomePage() {
           </div>
           <p className="mt-6 max-w-md text-[17px] leading-snug font-medium">
             Relaxed oversized fit. Large illustrated artwork.{" "}
-            <em className="font-serif text-[1.2em] leading-none">Built for cold days.</em>
+            <em className="font-serif text-[1.2em] leading-none text-red">Built for cold days.</em>
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <ButtonLink href="/shop">Shop hoodies →</ButtonLink>
@@ -47,16 +51,13 @@ export default async function HomePage() {
           <div className="relative">
             <Link
               href={`/product/${hero.slug}`}
-              className="tilt relative block -rotate-1 overflow-hidden rounded-[20px] border-[3px] border-ink bg-ink shadow-hard-lg"
+              className="tilt relative block -rotate-1 overflow-hidden rounded-[20px] border-[3px] border-ink shadow-hard-lg"
             >
-              <OutlineWord className="absolute -bottom-3 -left-2 text-[150px] text-paper/15 md:text-[210px]">
-                VYBD
-              </OutlineWord>
-              <div className="relative flex aspect-[5/4] items-center justify-center md:aspect-square">
-                <HoodieArt design={hero} className="w-[58%]" />
-              </div>
+              <Stage glow={hero.versions[0].artworkHex} word="VYBD" className="flex aspect-[5/4] items-center justify-center md:aspect-square">
+                <HoodieArt design={hero} className="w-[58%] drop-shadow-[0_18px_30px_rgba(0,0,0,0.55)]" />
+              </Stage>
               <span className="absolute bottom-4 left-4 rounded-md border-[2.5px] border-ink bg-paper px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
-                {hero.name}
+                {hero.name} →
               </span>
             </Link>
             <SpinBadge
@@ -65,109 +66,152 @@ export default async function HomePage() {
               size={104}
               className="absolute -top-9 -right-1 z-10 md:-right-6"
             />
+            <Sticker tone="violet" rotate={-8} className="absolute -bottom-4 -left-2 z-10 md:-left-6">
+              S – XXL
+            </Sticker>
           </div>
         )}
       </section>
 
       <Ticker
-        className="mt-14 -rotate-1"
+        className="mt-16 -rotate-1"
         items={["350 GSM", "heavy on purpose", "Relaxed oversized", "drop 01", "Sizes S to XXL", "zip & pullover"]}
       />
 
       {/* Designs */}
-      <section className="mx-auto max-w-6xl px-4 pt-14 md:px-6" aria-labelledby="designs-title">
-        <div className="flex items-end justify-between gap-4">
+      <section className="mx-auto max-w-6xl px-4 pt-16 md:px-6" aria-labelledby="designs-title">
+        <div className="reveal flex items-end justify-between gap-4">
           <SectionTitle>
             <span id="designs-title">
               The <em>drop</em>
             </span>
           </SectionTitle>
-          <Link href="/shop" className="font-mono text-sm font-bold uppercase underline underline-offset-4">
+          <Link href="/shop" className="font-mono text-sm font-bold uppercase underline decoration-red decoration-2 underline-offset-4">
             Shop all →
           </Link>
         </div>
 
-        <div className="mt-7 space-y-8">
-          {designs.map((d, i) => (
-            <Link
-              key={d.slug}
-              href={`/product/${d.slug}`}
-              style={{ transform: `rotate(${i % 2 ? 0.5 : -0.5}deg)` }}
-              className="tilt group grid overflow-hidden rounded-[20px] border-[3px] border-ink bg-white shadow-hard md:grid-cols-[1.2fr_1fr]"
-            >
-              <div className="relative flex aspect-[16/11] items-center justify-center overflow-hidden border-b-[3px] border-ink bg-ink md:aspect-auto md:min-h-80 md:border-r-[3px] md:border-b-0">
-                <span
-                  aria-hidden
-                  className="absolute -right-2 -bottom-6 font-display text-[130px] leading-none text-paper/10 md:text-[180px]"
+        <div className="mt-8 space-y-10">
+          {designs.map((d, i) => {
+            const flip = i % 2 === 1;
+            const glow = d.versions[0].artworkHex;
+            return (
+              <Link
+                key={d.slug}
+                href={`/product/${d.slug}`}
+                style={{ transform: `rotate(${flip ? 0.5 : -0.5}deg)` }}
+                className="reveal tilt group grid overflow-hidden rounded-[22px] border-[3px] border-ink bg-white shadow-hard md:grid-cols-[1.25fr_1fr]"
+              >
+                <Stage
+                  glow={glow}
+                  word={d.name.split(" ")[0]}
+                  className={`flex aspect-[16/12] items-center justify-center border-b-[3px] border-ink md:aspect-auto md:min-h-[26rem] md:border-b-0 ${flip ? "md:order-2 md:border-l-[3px]" : "md:border-r-[3px]"}`}
                 >
-                  0{i + 1}
-                </span>
-                <HoodieArt design={d} className="relative w-[46%] transition-transform duration-300 group-hover:scale-[1.04] md:w-[52%]" />
-                {d.garmentType && (
-                  <span className="absolute top-3 left-3 rounded-md border-[2.5px] border-ink bg-paper px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
-                    {garmentTypeLabel[d.garmentType]}
+                  <HoodieArt
+                    design={d}
+                    className="w-[48%] drop-shadow-[0_18px_30px_rgba(0,0,0,0.55)] transition-transform duration-300 group-hover:scale-[1.05] group-hover:-rotate-2 md:w-[46%]"
+                  />
+                  {d.garmentType && (
+                    <span className="absolute top-3 left-3 rounded-md border-[2.5px] border-ink bg-paper px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
+                      {garmentTypeLabel[d.garmentType]}
+                    </span>
+                  )}
+                  <span className="absolute top-3 right-4 font-display text-5xl leading-none text-paper/80">
+                    0{i + 1}
                   </span>
-                )}
-              </div>
-              <div className="flex items-end justify-between gap-4 p-4 md:flex-col md:items-start md:justify-end md:p-8">
-                <div>
-                  <p className="font-mono text-[11px] font-bold tracking-[0.08em] text-muted uppercase">
-                    No. 0{i + 1} · {d.colour.name}
-                  </p>
-                  <h3 className="mt-1 font-display text-[40px] leading-[0.9] uppercase md:text-6xl">{d.name}</h3>
-                  <p className="mt-2 font-mono text-sm font-bold">{formatPrice(d.price)}</p>
+                </Stage>
+
+                <div className="relative flex flex-col justify-end gap-4 p-5 md:p-9">
+                  <div>
+                    <p className="font-mono text-[11px] font-bold tracking-[0.08em] text-muted uppercase">
+                      No. 0{i + 1} · {d.colour.name} · 350 GSM
+                    </p>
+                    <h3 className="mt-1.5 font-display text-[44px] leading-[0.88] uppercase md:text-[68px]">{d.name}</h3>
+                  </div>
+
+                  <div className="flex items-center gap-2" aria-label="Two artwork versions">
+                    {d.versions.map((v) => (
+                      <span key={v.key} className="flex size-12 items-center justify-center rounded-[10px] border-[2.5px] border-ink bg-ink">
+                        <HoodieArt design={d} version={v.key} className="w-9" />
+                      </span>
+                    ))}
+                    <span className="ml-1 font-mono text-[11px] text-muted uppercase">2 versions</span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 border-t-[2.5px] border-dashed border-ink/25 pt-4">
+                    <p className="font-mono text-sm font-bold">{formatPrice(d.price)}</p>
+                    <span className="inline-flex min-h-11 items-center rounded-[12px] border-[3px] border-ink bg-red px-4 text-sm font-bold tracking-wide whitespace-nowrap text-white uppercase shadow-hard-sm transition-transform group-hover:translate-x-1">
+                      View →
+                    </span>
+                  </div>
                 </div>
-                <span className="inline-flex min-h-11 items-center rounded-[12px] border-[3px] border-ink bg-red px-4 text-sm font-bold tracking-wide whitespace-nowrap text-white uppercase shadow-hard-sm">
-                  View →
-                </span>
-              </div>
-            </Link>
-          ))}
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Statement band */}
+      <section className="relative mt-24 overflow-hidden border-y-[3px] border-ink bg-red text-paper" aria-label="Built heavy">
+        <div className="halftone pointer-events-none absolute inset-0 opacity-70" aria-hidden />
+        <div className="relative mx-auto flex max-w-6xl flex-col gap-6 px-4 py-16 md:flex-row md:items-center md:justify-between md:px-6 md:py-24">
+          <h2 className="mix reveal font-display text-[clamp(64px,19vw,184px)] leading-[0.82] uppercase" style={accent("#0e0e0e")}>
+            No thin
+            <br />
+            <em>stuff.</em>
+          </h2>
+          <div className="reveal flex flex-col items-start gap-5 md:items-end">
+            <p className="max-w-xs text-lg leading-snug font-medium md:text-right">
+              350 GSM, cut relaxed and oversized. You feel it the moment you pick it up.
+            </p>
+            <SpinBadge text="HEAVY ON PURPOSE • 350 GSM • " center="✦" size={112} tone="ink" className="relative" />
+          </div>
         </div>
       </section>
 
       {/* The build */}
       <section className="relative mx-auto max-w-6xl px-4 pt-20 md:px-6" aria-labelledby="build-title">
-        <div className="flex flex-wrap items-end gap-x-5 gap-y-2">
-          <SectionTitle>
+        <div className="reveal flex flex-wrap items-end gap-x-5 gap-y-2">
+          <SectionTitle style={accent("#5c7cfa")}>
             <span id="build-title">
               Built <em>heavy</em>
             </span>
           </SectionTitle>
-          <Scribble arrow="down" rotate={6} className="text-xl">
-            no thin stuff
+          <Scribble arrow="down" rotate={6} tone="blue" className="text-xl">
+            read the specs
           </Scribble>
         </div>
         <p className="mt-3 max-w-xl text-[15px] leading-relaxed font-medium">
           Every VYBD hoodie starts from the same heavyweight base, cut relaxed and oversized, with the artwork printed or
           embroidered to suit the design.
         </p>
-        <div className="mt-6">
+        <div className="reveal mt-6">
           <SpecTiles />
         </div>
       </section>
 
       {/* Details */}
       <section className="mx-auto max-w-6xl px-4 pt-20 md:px-6" aria-labelledby="details-title">
-        <SectionTitle>
+        <SectionTitle className="reveal" style={accent("#a784ff")}>
           <span id="details-title">
             The <em>little</em> things
           </span>
         </SectionTitle>
         <ul className="mt-6 grid gap-4 md:grid-cols-3">
           {[
-            { n: "01", title: "Artwork", text: "Large illustrations across the chest and sleeves." },
-            { n: "02", title: "Two versions", text: "Each design comes in two versions whose artwork lines up side by side." },
-            { n: "03", title: "Connector", text: "A detachable connector at the elbow." },
+            { n: "01", title: "Artwork", text: "Large illustrations across the chest and sleeves.", tone: "bg-red" },
+            { n: "02", title: "Two versions", text: "Each design comes in two versions whose artwork lines up side by side.", tone: "bg-violet" },
+            { n: "03", title: "Connector", text: "A detachable connector at the elbow.", tone: "bg-blue" },
           ].map((item, i) => (
             <li
               key={item.title}
               style={{ transform: `rotate(${[-1, 0.8, -0.6][i]}deg)` }}
-              className="tilt rounded-2xl border-[3px] border-ink bg-white p-5 shadow-hard-sm"
+              className="reveal tilt relative overflow-hidden rounded-2xl border-[3px] border-ink bg-white p-5 shadow-hard-sm"
             >
+              <span aria-hidden className={`absolute top-0 right-0 h-full w-2.5 border-l-[3px] border-ink ${item.tone}`} />
               <p className="font-mono text-xs font-bold text-red">{item.n}</p>
               <p className="mt-1 font-display text-3xl uppercase">{item.title}</p>
-              <p className="mt-1.5 text-sm leading-relaxed">{item.text}</p>
+              <p className="mt-1.5 pr-3 text-sm leading-relaxed">{item.text}</p>
             </li>
           ))}
         </ul>

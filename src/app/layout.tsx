@@ -40,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <SiteFooter />
+        <div aria-hidden className="grain" />
       </body>
     </html>
   );

@@ -26,6 +26,9 @@ export function ShopGrid({
         {title}
       </h1>
       <p className="mt-3 max-w-lg text-[15px] font-medium">{intro}</p>
+      <p className="mt-2 font-mono text-xs font-bold text-muted uppercase">
+        {String(designs.length).padStart(2, "0")} {designs.length === 1 ? "design" : "designs"}
+      </p>
 
       <nav aria-label="Filter by style" className="mt-6 flex flex-wrap gap-2">
         {filters.map((f) => {

@@ -33,7 +33,7 @@ export function SiteHeader() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="rounded-lg px-3 py-2 text-sm font-bold tracking-wide uppercase hover:bg-ink hover:text-paper"
+                className="relative px-3 py-2 font-mono text-sm font-bold uppercase after:absolute after:inset-x-3 after:bottom-1 after:h-[3px] after:origin-left after:scale-x-0 after:bg-red after:transition-transform hover:after:scale-x-100"
               >
                 {item.label}
               </Link>
