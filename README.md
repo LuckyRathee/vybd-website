@@ -4,7 +4,7 @@
 
 The online store for VYBD: a custom-built storefront, checkout and admin dashboard for a premium hoodie brand selling in India.
 
-> **Status: planning complete, build not started.** This repository currently holds the project documentation. Application code lands here as the build sprint begins.
+> **Status: in development.** The storefront foundation is built: home, shop, zipper and pullover pages, and a product page with version and size pickers. Prices, product photos, the bag, checkout, payments and the admin dashboard are still to come.
 
 ## The product
 
@@ -85,17 +85,40 @@ Everything about the project lives in [`docs/`](docs/README.md).
 
 | Stage | Contents |
 |---|---|
-| **Sprint day 1** | Foundation, design system, catalogue, admin product management |
+| **Sprint day 1** | Foundation, design system, catalogue *(storefront done; admin product management waits on the database)* |
 | **Sprint day 2** | Bag, checkout, payments in test mode, confirmation email |
 | **Sprint day 3** | Admin orders and stock, tracking, content and policy pages |
 | **Sprint day 4** | Polish, full payment test plan, launch |
 | **After launch** | Exchanges and refunds in the admin, courier integration, invoices, reports |
 
+## Getting started
+
+Requires Node.js 20 or later.
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm run build` | Production build |
+| `npm run start` | Serve the production build |
+| `npm run lint` | Lint the code |
+| `npm run typecheck` | Generate route types and type-check |
+
 ## Repository layout
 
 ```
-docs/        project documentation
-README.md    this file
+docs/               project documentation
+src/
+  app/              routes: home, shop, zipper, pullover, product/[slug]
+  components/       UI pieces: header, footer, product card, pickers, type accents
+  data/designs.ts   seed catalogue, replaced by the database later
+  lib/              catalogue access, types, formatting
 ```
 
 ---
