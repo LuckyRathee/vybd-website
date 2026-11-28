@@ -57,6 +57,8 @@ type BagContextValue = {
   open: boolean;
   setOpen: (open: boolean) => void;
   add: (item: { slug: string; version: VersionKey; size: Size }) => void;
+  /** Adds several hoodies in one step (e.g. both versions of a design). */
+  addMany: (items: { slug: string; version: VersionKey; size: Size }[]) => void;
   setQty: (key: string, qty: number) => void;
   remove: (key: string) => void;
   clear: () => void;
@@ -71,17 +73,20 @@ export function BagProvider({ designs, children }: { designs: Design[]; children
   const { count, subtotal } = bagTotals(lines);
   const [open, setOpen] = useState(false);
 
-  const add = useCallback<BagContextValue["add"]>(
-    (item) => {
-      const key = lineKey(item);
-      const existing = stored.find((l) => lineKey(l) === key);
-      const next = existing
-        ? stored.map((l) => (lineKey(l) === key ? { ...l, qty: clampQty(l.qty + 1) } : l))
-        : [...stored, { ...item, qty: 1 }];
+  const addMany = useCallback<BagContextValue["addMany"]>(
+    (items) => {
+      let next = stored;
+      for (const item of items) {
+        const key = lineKey(item);
+        next = next.some((l) => lineKey(l) === key)
+          ? next.map((l) => (lineKey(l) === key ? { ...l, qty: clampQty(l.qty + 1) } : l))
+          : [...next, { ...item, qty: 1 }];
+      }
       writeRaw(next);
     },
     [stored],
   );
+  const add = useCallback<BagContextValue["add"]>((item) => addMany([item]), [addMany]);
 
   const setQty = useCallback(
     (key: string, qty: number) => writeRaw(stored.map((l) => (lineKey(l) === key ? { ...l, qty: clampQty(qty) } : l))),
@@ -91,8 +96,8 @@ export function BagProvider({ designs, children }: { designs: Design[]; children
   const clear = useCallback(() => writeRaw([]), []);
 
   const value = useMemo(
-    () => ({ lines, count, subtotal, open, setOpen, add, setQty, remove, clear }),
-    [lines, count, subtotal, open, add, setQty, remove, clear],
+    () => ({ lines, count, subtotal, open, setOpen, add, addMany, setQty, remove, clear }),
+    [lines, count, subtotal, open, add, addMany, setQty, remove, clear],
   );
 
   return <BagContext.Provider value={value}>{children}</BagContext.Provider>;

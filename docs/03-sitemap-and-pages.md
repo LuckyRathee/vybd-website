@@ -58,7 +58,7 @@ Pages marked "addition" are not in the owner's list. See [01-project-brief.md](0
 7. Size guide link, opening the chart without leaving the page.
 8. Specification strip: weight, fit, print method, zipper (zip styles), fabric once confirmed.
 9. Details: close-ups of print, fabric and connector.
-10. **Matching piece.** A small module showing the other version with one line of text and an add button. Placed low on the page.
+10. **The other version.** A compact box under the description: the other version's thumbnail, one line of text, its own size picker, an **Add** button for that version alone, and **Add both**, which puts both versions in the bag in their chosen sizes. Each hoodie keeps its normal price.
 11. Shipping and returns summary with links to the policy pages.
 12. Other designs.
 

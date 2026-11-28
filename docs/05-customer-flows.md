@@ -19,9 +19,11 @@
 
 ## 2. Adding the matching piece (optional)
 
-1. Lower on the product page, a small module shows the other version of the design.
-2. Customer picks a size for it and taps add.
-3. It goes into the bag as its own line at the normal price.
+1. Under the description, a box shows the other version of the design with its own size picker.
+2. Customer picks a size for it, then either:
+   - taps **Add** to put only that version in the bag, or
+   - taps **Add both** (once a size is picked for each version) to put both in the bag in one step, each in its own size.
+3. Each hoodie is its own bag line at the normal price.
 
 Nothing else in the flow changes. The customer is never asked to buy both.
 

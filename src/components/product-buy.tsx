@@ -25,7 +25,24 @@ export function ProductBuy({ design }: { design: Design }) {
   const current = design.versions.find((v) => v.key === version)!;
   const priced = design.price !== null;
 
-  const { add, setOpen } = useBag();
+  const { add, addMany, setOpen } = useBag();
+  const other = design.versions.find((v) => v.key !== version)!;
+  const [otherSize, setOtherSize] = useState<Size | null>(null);
+
+  function addOther() {
+    if (!priced || !otherSize) return;
+    add({ slug: design.slug, version: other.key, size: otherSize });
+    setOpen(true);
+  }
+
+  function addBoth() {
+    if (!priced || !size || !otherSize) return;
+    addMany([
+      { slug: design.slug, version, size },
+      { slug: design.slug, version: other.key, size: otherSize },
+    ]);
+    setOpen(true);
+  }
 
   function addToBag() {
     if (!priced || !size) return;
@@ -48,6 +65,7 @@ export function ProductBuy({ design }: { design: Design }) {
   function pickVersion(key: VersionKey) {
     setVersion(key);
     setActive(0);
+    setOtherSize(null);
     if (size && !available(design, key, size)) setSize(null);
   }
 
@@ -169,6 +187,71 @@ export function ProductBuy({ design }: { design: Design }) {
         </fieldset>
 
         <p className="mt-5 text-sm leading-relaxed">{design.description}</p>
+
+        {/* The other version, in its own size */}
+        <section aria-labelledby="other-title" className="mt-6 rounded-2xl border-[3px] border-dashed border-ink bg-white p-3.5">
+          <div className="flex items-center gap-3">
+            <span className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-ink">
+              <ProductVisual design={design} version={other.key} sizes="64px" artClassName="w-12" />
+            </span>
+            <div className="min-w-0">
+              <h2 id="other-title" className="font-display text-xl leading-none uppercase">
+                Add {other.label}
+              </h2>
+              <p className="mt-1 text-xs leading-snug text-muted">
+                The other version. Its artwork lines up with this one when worn side by side.
+              </p>
+            </div>
+          </div>
+
+          <fieldset className="mt-3">
+            <legend className="sr-only">Size for {other.label}</legend>
+            <div className="grid grid-cols-5 gap-1.5">
+              {SIZES.map((s) => {
+                const ok = available(design, other.key, s);
+                const on = s === otherSize;
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    disabled={!ok}
+                    aria-pressed={on}
+                    aria-label={ok ? `${other.label} size ${s}` : `${other.label} size ${s}, sold out`}
+                    onClick={() => setOtherSize(on ? null : s)}
+                    className={`h-10 rounded-[10px] border-[2.5px] border-ink text-xs font-bold ${on ? "bg-ink text-white shadow-hard-red" : "bg-white hover:shadow-hard-sm"} disabled:cursor-not-allowed disabled:line-through disabled:opacity-35`}
+                  >
+                    {s}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={!priced || !otherSize}
+              onClick={addOther}
+              className="inline-flex min-h-10 items-center rounded-[11px] border-[2.5px] border-ink bg-white px-3 text-xs font-bold uppercase shadow-hard-sm disabled:opacity-40 disabled:shadow-none"
+            >
+              {otherSize ? `Add ${other.label}, ${otherSize}` : `Pick a size for ${other.label}`}
+            </button>
+            <button
+              type="button"
+              disabled={!priced || !size || !otherSize}
+              onClick={addBoth}
+              className="inline-flex min-h-10 items-center rounded-[11px] border-[2.5px] border-ink bg-red px-3 text-xs font-bold text-white uppercase shadow-hard-sm disabled:opacity-40 disabled:shadow-none"
+            >
+              Add both
+              {priced && design.price !== null ? ` · ${formatPrice(design.price * 2)}` : ""}
+            </button>
+          </div>
+          {priced && (!size || !otherSize) && (
+            <p className="mt-2 text-[11px] text-muted">
+              To add both, pick a size for {current.label} above and for {other.label} here.
+            </p>
+          )}
+        </section>
 
         {/* Buy bar: sticky on phones, inline on larger screens */}
         <div className="fixed inset-x-0 bottom-0 z-20 border-t-[3px] border-ink bg-paper px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] md:static md:mt-7 md:border-0 md:bg-transparent md:p-0">

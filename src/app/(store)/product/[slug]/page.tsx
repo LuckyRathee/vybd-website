@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Suspense, type CSSProperties } from "react";
-import { findPhoto, ProductVisual } from "@/components/product-visual";
+import { findPhoto } from "@/components/product-visual";
 import { ProductBuy } from "@/components/product-buy";
 import { ProductCard } from "@/components/product-card";
 import { SpecTiles } from "@/components/spec-tiles";
@@ -57,7 +57,6 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
   if (!design) notFound();
 
   const others = (await getDesigns()).filter((d) => d.slug !== design.slug).slice(0, 3);
-  const [versionA, versionB] = design.versions;
 
   return (
     <div className="mx-auto max-w-6xl px-4 md:px-6 md:pt-10">
@@ -99,23 +98,6 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
             );
           })}
         </ul>
-      </section>
-
-      <section className="pt-12" aria-labelledby="match-title">
-        <SectionTitle style={{ "--accent": "#3550e0" } as CSSProperties}>
-          <span id="match-title">The <em>other</em> one</span>
-        </SectionTitle>
-        <div className="mt-5 flex items-center gap-4 rounded-2xl border-[3px] border-dashed border-ink bg-white p-3 md:max-w-xl">
-          <span className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-ink">
-            <ProductVisual design={design} version="b" sizes="80px" artClassName="w-16" />
-          </span>
-          <p className="text-sm leading-snug">
-            <span className="block font-bold">
-              {versionA.label} and {versionB.label}
-            </span>
-            This design comes in two versions whose artwork lines up when worn side by side.
-          </p>
-        </div>
       </section>
 
       {others.length > 0 && (
