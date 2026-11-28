@@ -68,6 +68,7 @@ The single place where the state of every decision is recorded. Update this file
 | Date | Change |
 |---|---|
 | 2026-11-28 | Docs created around a pair model: a design sold as two hoodies with a size each. |
+| 2026-11-28 | Photo uploads and the New design form added to the admin; a design now needs a front photo for each version to go live. |
 | 2026-11-28 | Admin dashboard first release built; the shop now reads live designs from the database. |
 | 2026-11-28 | Supabase project created; database schema and seed written (D17). |
 | 2026-11-28 | Razorpay confirmed as the payment gateway (D16). |

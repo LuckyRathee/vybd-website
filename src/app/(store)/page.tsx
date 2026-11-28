@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Scribble, SpinBadge } from "@/components/funky";
-import { HoodieArt } from "@/components/hoodie-art";
+import { ProductVisual } from "@/components/product-visual";
 import { SpecTiles } from "@/components/spec-tiles";
 import { Stage } from "@/components/stage";
 import { ButtonLink, Chip, SectionTitle, Sticker, Ticker } from "@/components/ui";
@@ -54,7 +54,7 @@ export default async function HomePage() {
               className="tilt relative block -rotate-1 overflow-hidden rounded-[20px] border-[3px] border-ink shadow-hard-lg"
             >
               <Stage glow={hero.versions[0].artworkHex} word="VYBD" className="flex aspect-[5/4] items-center justify-center md:aspect-square">
-                <HoodieArt design={hero} className="w-[58%] drop-shadow-[0_18px_30px_rgba(0,0,0,0.55)]" />
+                <ProductVisual design={hero} priority sizes="(min-width: 768px) 520px, 92vw" artClassName="w-[58%] drop-shadow-[0_18px_30px_rgba(0,0,0,0.55)]" />
               </Stage>
               <span className="absolute bottom-4 left-4 rounded-md border-[2.5px] border-ink bg-paper px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
                 {hero.name} →
@@ -112,9 +112,10 @@ export default async function HomePage() {
                   word={d.name.split(" ")[0]}
                   className={`flex aspect-[16/12] items-center justify-center border-b-[3px] border-ink md:aspect-auto md:min-h-[26rem] md:border-b-0 ${flip ? "md:order-2 md:border-l-[3px]" : "md:border-r-[3px]"}`}
                 >
-                  <HoodieArt
+                  <ProductVisual
                     design={d}
-                    className="w-[48%] drop-shadow-[0_18px_30px_rgba(0,0,0,0.55)] transition-transform duration-300 group-hover:scale-[1.05] group-hover:-rotate-2 md:w-[46%]"
+                    sizes="(min-width: 768px) 600px, 92vw"
+                    artClassName="w-[48%] drop-shadow-[0_18px_30px_rgba(0,0,0,0.55)] transition-transform duration-300 group-hover:scale-[1.05] group-hover:-rotate-2 md:w-[46%]"
                   />
                   {d.garmentType && (
                     <span className="absolute top-3 left-3 rounded-md border-[2.5px] border-ink bg-paper px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
@@ -136,8 +137,8 @@ export default async function HomePage() {
 
                   <div className="flex items-center gap-2" aria-label="Two artwork versions">
                     {d.versions.map((v) => (
-                      <span key={v.key} className="flex size-12 items-center justify-center rounded-[10px] border-[2.5px] border-ink bg-ink">
-                        <HoodieArt design={d} version={v.key} className="w-9" />
+                      <span key={v.key} className="relative flex size-12 items-center justify-center overflow-hidden rounded-[10px] border-[2.5px] border-ink bg-ink">
+                        <ProductVisual design={d} version={v.key} sizes="48px" artClassName="w-9" />
                       </span>
                     ))}
                     <span className="ml-1 font-mono text-[11px] text-muted uppercase">2 versions</span>

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Suspense, type CSSProperties } from "react";
-import { HoodieArt } from "@/components/hoodie-art";
+import { findPhoto, ProductVisual } from "@/components/product-visual";
 import { ProductBuy } from "@/components/product-buy";
 import { ProductCard } from "@/components/product-card";
 import { SpecTiles } from "@/components/spec-tiles";
@@ -76,16 +77,27 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
           <span id="details-title">Up <em>close</em></span>
         </SectionTitle>
         <ul className="mt-5 grid grid-cols-3 gap-3 md:gap-5">
-          {["Artwork", "Hood", "Connector"].map((label) => (
-            <li key={label}>
-              <div className="flex aspect-square items-center justify-center rounded-2xl border-[3px] border-ink bg-charcoal shadow-hard-sm">
-                <span className="px-2 text-center font-mono text-[10px] font-bold text-paper/60 uppercase">
-                  Photo to come
-                </span>
-              </div>
-              <p className="mt-2 font-mono text-xs font-bold uppercase">{label}</p>
-            </li>
-          ))}
+          {(
+            [
+              { slot: "detail", label: "Artwork" },
+              { slot: "on_model", label: "On model" },
+              { slot: "connector", label: "Connector" },
+            ] as const
+          ).map(({ slot, label }) => {
+            const photo = findPhoto(design, slot);
+            return (
+              <li key={slot}>
+                <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl border-[3px] border-ink bg-charcoal shadow-hard-sm">
+                  {photo ? (
+                    <Image src={photo.url} alt={photo.alt} fill sizes="(min-width: 768px) 300px, 30vw" className="object-cover" />
+                  ) : (
+                    <span className="px-2 text-center font-mono text-[10px] font-bold text-paper/60 uppercase">Photo to come</span>
+                  )}
+                </div>
+                <p className="mt-2 font-mono text-xs font-bold uppercase">{label}</p>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
@@ -94,8 +106,8 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
           <span id="match-title">The <em>other</em> one</span>
         </SectionTitle>
         <div className="mt-5 flex items-center gap-4 rounded-2xl border-[3px] border-dashed border-ink bg-white p-3 md:max-w-xl">
-          <span className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-ink">
-            <HoodieArt design={design} version="b" className="w-16" />
+          <span className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-ink">
+            <ProductVisual design={design} version="b" sizes="80px" artClassName="w-16" />
           </span>
           <p className="text-sm leading-snug">
             <span className="block font-bold">

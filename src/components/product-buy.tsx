@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import Image from "next/image";
+import { useMemo, useState } from "react";
 import { useBag } from "@/components/bag-provider";
 import { HoodieArt } from "@/components/hoodie-art";
+import { findPhoto, ProductVisual } from "@/components/product-visual";
 import { Stage } from "@/components/stage";
 import { Button } from "@/components/ui";
 import { formatPrice, garmentTypeLabel } from "@/lib/format";
@@ -31,8 +33,21 @@ export function ProductBuy({ design }: { design: Design }) {
     setOpen(true);
   }
 
+  // Photos for the chosen version: its front first, then shared shots (back, on-model, detail, connector).
+  const gallery = useMemo(() => {
+    const front = findPhoto(design, "front", version);
+    const extra = design.images.filter(
+      (i) => i.slot !== "front" && i.slot !== "side_by_side" && (i.version === null || i.version === version),
+    );
+    return front ? [front, ...extra] : extra.length ? extra : [];
+  }, [design, version]);
+  const [active, setActive] = useState(0);
+  const activeIndex = Math.min(active, Math.max(gallery.length - 1, 0));
+  const shown = findPhoto(design, "front", version) ? gallery[activeIndex] : null;
+
   function pickVersion(key: VersionKey) {
     setVersion(key);
+    setActive(0);
     if (size && !available(design, key, size)) setSize(null);
   }
 
@@ -49,16 +64,45 @@ export function ProductBuy({ design }: { design: Design }) {
           word={design.name.split(" ")[0]}
           className="flex aspect-square items-center justify-center border-b-[3px] border-ink md:aspect-[4/5] md:rounded-3xl md:border-[3px] md:shadow-hard-lg"
         >
-          <HoodieArt
-            key={version}
-            design={design}
-            version={version}
-            className="w-[62%] animate-fade drop-shadow-[0_20px_34px_rgba(0,0,0,0.6)]"
-          />
+          {shown ? (
+            <Image
+              key={shown.id}
+              src={shown.url}
+              alt={shown.alt}
+              fill
+              priority
+              sizes="(min-width: 768px) 560px, 100vw"
+              className="animate-fade object-cover"
+            />
+          ) : (
+            <HoodieArt
+              key={version}
+              design={design}
+              version={version}
+              className="w-[62%] animate-fade drop-shadow-[0_20px_34px_rgba(0,0,0,0.6)]"
+            />
+          )}
           <span className="absolute top-4 left-4 rounded-md border-[2.5px] border-ink bg-paper px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
             {current.label}
           </span>
         </Stage>
+        {gallery.length > 1 && (
+          <ul className="flex gap-2 overflow-x-auto px-4 pt-3 md:px-0" aria-label="More photos">
+            {gallery.map((img, i) => (
+              <li key={img.id}>
+                <button
+                  type="button"
+                  onClick={() => setActive(i)}
+                  aria-pressed={i === activeIndex}
+                  aria-label={img.alt}
+                  className={`relative block size-16 overflow-hidden rounded-lg border-[2.5px] border-ink bg-ink ${i === activeIndex ? "shadow-hard-red" : ""}`}
+                >
+                  <Image src={img.url} alt="" fill sizes="64px" className="object-cover" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {/* Buy area */}
@@ -88,8 +132,8 @@ export function ProductBuy({ design }: { design: Design }) {
                   onClick={() => pickVersion(v.key)}
                   className={`flex items-center gap-3 rounded-2xl border-[3px] border-ink bg-white p-1.5 pr-3 text-left text-sm font-bold transition-shadow ${on ? "shadow-hard-red" : "hover:shadow-hard-sm"}`}
                 >
-                  <span className="flex size-14 shrink-0 items-center justify-center rounded-[10px] bg-ink">
-                    <HoodieArt design={design} version={v.key} className="w-11" />
+                  <span className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-ink">
+                    <ProductVisual design={design} version={v.key} sizes="56px" artClassName="w-11" />
                   </span>
                   {v.label}
                 </button>

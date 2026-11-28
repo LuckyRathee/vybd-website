@@ -31,6 +31,7 @@ export const designs: Design[] = [
     status: "live",
     sortOrder: 1,
     stock: null,
+    images: [],
   },
   {
     slug: "floral-twin",
@@ -49,6 +50,7 @@ export const designs: Design[] = [
     status: "live",
     sortOrder: 2,
     stock: null,
+    images: [],
   },
   {
     slug: "butterfly",
@@ -67,6 +69,7 @@ export const designs: Design[] = [
     status: "live",
     sortOrder: 3,
     stock: null,
+    images: [],
   },
   {
     slug: "heartlink",
@@ -84,5 +87,6 @@ export const designs: Design[] = [
     status: "draft",
     sortOrder: 4,
     stock: null,
+    images: [],
   },
 ];

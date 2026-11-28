@@ -3,7 +3,7 @@ import { artworkColours, defaultArtwork } from "@/data/art";
 import { designs as seedDesigns } from "@/data/designs";
 import { db } from "@/lib/supabase/admin";
 import { hasDatabase } from "@/lib/supabase/env";
-import { SIZES, type Design, type GarmentType, type PrintMethod, type Size, type VersionKey } from "@/lib/types";
+import { SIZES, type Design, type GarmentType, type ImageSlot, type PrintMethod, type Size, type VersionKey } from "@/lib/types";
 
 /**
  * The only module the shop uses to read the catalogue.
@@ -27,6 +27,7 @@ type DesignRow = {
   sort_order: number;
   design_colours: { name: string; hex: string; sort_order: number }[];
   variants: { version: VersionKey; size: Size; stock: number; reserved: number }[];
+  design_images: { id: string; slot: ImageSlot; version: VersionKey | null; url: string; alt: string; sort_order: number }[];
 };
 
 export function toDesign(row: DesignRow): Design {
@@ -54,11 +55,14 @@ export function toDesign(row: DesignRow): Design {
     status: row.status,
     sortOrder: row.sort_order,
     stock,
+    images: [...(row.design_images ?? [])]
+      .sort((x, y) => x.sort_order - y.sort_order)
+      .map((i) => ({ id: i.id, slot: i.slot, version: i.version, url: i.url, alt: i.alt, sortOrder: i.sort_order })),
   };
 }
 
 export const DESIGN_SELECT =
-  "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, price, status, sort_order, design_colours(name, hex, sort_order), variants(version, size, stock, reserved)";
+  "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, price, status, sort_order, design_colours(name, hex, sort_order), variants(version, size, stock, reserved), design_images(id, slot, version, url, alt, sort_order)";
 
 async function liveDesigns(): Promise<Design[]> {
   "use cache";

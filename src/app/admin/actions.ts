@@ -172,7 +172,7 @@ export async function setDesignStatus(id: string, status: "draft" | "live" | "ar
   await requireAdmin();
   const { data: d } = await db()
     .from("designs")
-    .select("price, garment_type, variants(version)")
+    .select("price, garment_type, variants(version), design_images(slot, version)")
     .eq("id", id)
     .maybeSingle();
   if (!d) return { error: "Design not found." };
@@ -183,6 +183,10 @@ export async function setDesignStatus(id: string, status: "draft" | "live" | "ar
     if (!d.garment_type) missing.push("a garment type");
     const versions = new Set((d.variants as { version: string }[]).map((v) => v.version));
     if (!versions.has("a") || !versions.has("b")) missing.push("stock rows for both versions");
+    const fronts = new Set(
+      (d.design_images as { slot: string; version: string | null }[]).filter((i) => i.slot === "front").map((i) => i.version),
+    );
+    if (!fronts.has("a") || !fronts.has("b")) missing.push("a front photo for each version");
     if (missing.length) return { error: `Before going live this design needs ${missing.join(", ")}.` };
   }
 
@@ -227,4 +231,192 @@ export async function updateSettings(_prev: ActionState, form: FormData): Promis
   if (error) return { error: `Could not save: ${error.message}` };
   updateTag(CATALOGUE_TAG);
   return { ok: "Settings saved." };
+}
+
+/* ------------------------------------------------------------------ */
+/* Product photos                                                      */
+/* ------------------------------------------------------------------ */
+
+const BUCKET = "product-images";
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const SLOTS = ["front", "back", "on_model", "detail", "connector", "side_by_side"] as const;
+
+/** Identify the image type from the file's first bytes, not its name or claimed type. */
+function sniffImage(bytes: Uint8Array): { mime: string; ext: string } | null {
+  const b = bytes;
+  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { mime: "image/jpeg", ext: "jpg" };
+  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return { mime: "image/png", ext: "png" };
+  if (
+    b.length >= 12 &&
+    String.fromCharCode(b[0], b[1], b[2], b[3]) === "RIFF" &&
+    String.fromCharCode(b[8], b[9], b[10], b[11]) === "WEBP"
+  ) {
+    return { mime: "image/webp", ext: "webp" };
+  }
+  return null;
+}
+
+function storagePathFromUrl(url: string): string | null {
+  const marker = `/storage/v1/object/public/${BUCKET}/`;
+  const i = url.indexOf(marker);
+  return i === -1 ? null : decodeURIComponent(url.slice(i + marker.length));
+}
+
+export async function uploadImage(designId: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+
+  const file = form.get("file");
+  const slot = String(form.get("slot") ?? "");
+  const versionRaw = String(form.get("version") ?? "");
+  const alt = String(form.get("alt") ?? "").trim();
+
+  const fieldErrors: Record<string, string> = {};
+  if (!(file instanceof File) || file.size === 0) fieldErrors.file = "Choose a photo.";
+  else if (file.size > MAX_IMAGE_BYTES) fieldErrors.file = "Photo is over 5 MB. Export a smaller version and try again.";
+  if (!(SLOTS as readonly string[]).includes(slot)) fieldErrors.slot = "Choose where this photo goes.";
+  const version = versionRaw === "a" || versionRaw === "b" ? versionRaw : null;
+  if (slot === "front" && !version) fieldErrors.version = "Front photos need a version.";
+  if (alt.length < 3 || alt.length > 200) fieldErrors.alt = "Describe the photo in a few words (3–200 characters).";
+  if (Object.keys(fieldErrors).length) return { fieldErrors };
+
+  const bytes = new Uint8Array(await (file as File).arrayBuffer());
+  const kind = sniffImage(bytes);
+  if (!kind) return { fieldErrors: { file: "Only JPG, PNG or WebP photos." } };
+
+  const { data: design } = await db().from("designs").select("id").eq("id", designId).maybeSingle();
+  if (!design) return { error: "Design not found." };
+
+  const path = `${designId}/${slot}-${version ?? "all"}-${crypto.randomUUID()}.${kind.ext}`;
+  const upload = await db().storage.from(BUCKET).upload(path, bytes, { contentType: kind.mime, upsert: false, cacheControl: "31536000" });
+  if (upload.error) return { error: `Upload failed: ${upload.error.message}` };
+  const { data: pub } = db().storage.from(BUCKET).getPublicUrl(path);
+
+  // New photos go to the end of their slot.
+  const { data: last } = await db()
+    .from("design_images")
+    .select("sort_order")
+    .eq("design_id", designId)
+    .order("sort_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const { error } = await db().from("design_images").insert({
+    design_id: designId,
+    slot,
+    version: slot === "side_by_side" ? null : version,
+    url: pub.publicUrl,
+    alt,
+    sort_order: (last?.sort_order ?? 0) + 1,
+  });
+  if (error) {
+    await db().storage.from(BUCKET).remove([path]);
+    return { error: `Could not save the photo: ${error.message}` };
+  }
+  updateTag(CATALOGUE_TAG);
+  return { ok: "Photo added." };
+}
+
+export async function deleteImage(imageId: string): Promise<ActionState> {
+  await requireAdmin();
+  const { data: img } = await db().from("design_images").select("id, url").eq("id", imageId).maybeSingle();
+  if (!img) return { error: "Photo not found." };
+  const { error } = await db().from("design_images").delete().eq("id", imageId);
+  if (error) return { error: `Could not delete: ${error.message}` };
+  const path = storagePathFromUrl(img.url);
+  if (path) await db().storage.from(BUCKET).remove([path]);
+  updateTag(CATALOGUE_TAG);
+  return { ok: "Photo removed." };
+}
+
+export async function updateImageAlt(imageId: string, alt: string): Promise<ActionState> {
+  await requireAdmin();
+  const clean = alt.trim();
+  if (clean.length < 3 || clean.length > 200) return { error: "Description must be 3–200 characters." };
+  const { error } = await db().from("design_images").update({ alt: clean }).eq("id", imageId);
+  if (error) return { error: `Could not save: ${error.message}` };
+  updateTag(CATALOGUE_TAG);
+  return { ok: "Saved." };
+}
+
+/** Swap a photo with its neighbour in the design's photo order. */
+export async function moveImage(imageId: string, direction: "up" | "down"): Promise<ActionState> {
+  await requireAdmin();
+  const { data: img } = await db().from("design_images").select("id, design_id, sort_order").eq("id", imageId).maybeSingle();
+  if (!img) return { error: "Photo not found." };
+  const { data: all } = await db()
+    .from("design_images")
+    .select("id, sort_order")
+    .eq("design_id", img.design_id)
+    .order("sort_order");
+  const list = all ?? [];
+  const i = list.findIndex((x) => x.id === imageId);
+  const j = direction === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= list.length) return {};
+  // Renumber so the swap is clean even if two photos shared a number.
+  const order = list.map((x) => x.id);
+  [order[i], order[j]] = [order[j], order[i]];
+  for (let k = 0; k < order.length; k++) {
+    await db().from("design_images").update({ sort_order: k + 1 }).eq("id", order[k]);
+  }
+  updateTag(CATALOGUE_TAG);
+  return { ok: "Moved." };
+}
+
+/* ------------------------------------------------------------------ */
+/* New design                                                          */
+/* ------------------------------------------------------------------ */
+
+const COLOURS: Record<string, string> = { Black: "#0e0e0e", Charcoal: "#2b2b2e", "Off-white": "#efe7d8" };
+
+export async function createDesign(_prev: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const name = String(form.get("name") ?? "").trim();
+  const slug = String(form.get("slug") ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  const garmentType = String(form.get("garment_type") ?? "");
+  const colour = String(form.get("colour") ?? "");
+  const description = String(form.get("description") ?? "").trim();
+  const labelA = String(form.get("version_a_label") ?? "").trim() || "Version A";
+  const labelB = String(form.get("version_b_label") ?? "").trim() || "Version B";
+  const price = parseRupees(String(form.get("price") ?? ""));
+
+  const fieldErrors: Record<string, string> = {};
+  if (name.length < 2) fieldErrors.name = "Enter a name.";
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) fieldErrors.slug = "Use letters, numbers and dashes, e.g. night-moth.";
+  if (!["", "zipper", "pullover"].includes(garmentType)) fieldErrors.garment_type = "Choose a type.";
+  if (!COLOURS[colour]) fieldErrors.colour = "Choose a colour.";
+  if (price === "invalid") fieldErrors.price = "Enter a price in rupees, like 1999, or leave empty.";
+  if (Object.keys(fieldErrors).length) return { fieldErrors };
+
+  const { data: taken } = await db().from("designs").select("id").eq("slug", slug).maybeSingle();
+  if (taken) return { fieldErrors: { slug: "Another design already uses this web address." } };
+
+  const { data: maxRow } = await db().from("designs").select("sort_order").order("sort_order", { ascending: false }).limit(1).maybeSingle();
+
+  const { data: created, error } = await db()
+    .from("designs")
+    .insert({
+      slug,
+      name,
+      description,
+      garment_type: garmentType || null,
+      version_a_label: labelA,
+      version_b_label: labelB,
+      price,
+      status: "draft",
+      sort_order: (maxRow?.sort_order ?? 0) + 1,
+    })
+    .select("id")
+    .single();
+  if (error || !created) return { error: `Could not create the design: ${error?.message ?? "unknown error"}` };
+
+  const { error: colourError } = await db().from("design_colours").insert({ design_id: created.id, name: colour, hex: COLOURS[colour] });
+  if (colourError) {
+    await db().from("designs").delete().eq("id", created.id);
+    return { error: `Could not save the colour: ${colourError.message}` };
+  }
+  redirect(`/admin/designs/${created.id}?new=1`);
 }

@@ -16,7 +16,18 @@ export default async function AdminDesignsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={<>De<em>signs</em></>} sub={`${data?.length ?? 0} in the catalogue · click a design to edit`} />
+      <PageHeader
+        title={<>De<em>signs</em></>}
+        sub={`${data?.length ?? 0} in the catalogue · click a design to edit`}
+        actions={
+          <Link
+            href="/admin/designs/new"
+            className="inline-flex min-h-11 items-center rounded-[12px] border-[3px] border-ink bg-red px-4 text-sm font-bold text-white uppercase shadow-hard-sm"
+          >
+            + New design
+          </Link>
+        }
+      />
       {error && <p className="text-red">Could not load designs: {error.message}</p>}
 
       <div className="overflow-hidden rounded-2xl border-[3px] border-ink bg-white shadow-hard-sm">
@@ -74,7 +85,6 @@ export default async function AdminDesignsPage() {
           })}
         </ul>
       </div>
-      <p className="text-xs text-muted">New designs are added through the database for now; an add-design form comes with image uploads.</p>
     </div>
   );
 }

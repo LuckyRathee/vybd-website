@@ -26,6 +26,7 @@ export type EditorDesign = {
   status: "draft" | "live" | "archived";
   sort_order: number;
   variants: { id: string; sku: string; version: "a" | "b"; size: string; stock: number; reserved: number }[];
+  design_images: { id: string; slot: string; version: "a" | "b" | null; url: string; alt: string; sort_order: number }[];
 };
 
 /** Re-reads the page data after a successful save, so checklists and badges update. */
@@ -191,6 +192,10 @@ export function PublishPanel({ design }: { design: EditorDesign }) {
     { ok: design.price !== null, label: `Price set (${rupees(design.price)})` },
     { ok: !!design.garment_type, label: "Garment type set" },
     { ok: versions.has("a") && versions.has("b"), label: "Stock rows for both versions" },
+    {
+      ok: (["a", "b"] as const).every((v) => design.design_images.some((i) => i.slot === "front" && i.version === v)),
+      label: "Front photo for each version",
+    },
   ];
 
   return (
@@ -208,10 +213,6 @@ export function PublishPanel({ design }: { design: EditorDesign }) {
             {c.label}
           </li>
         ))}
-        <li className="flex items-center gap-2 text-muted">
-          <span className="flex size-5 items-center justify-center rounded border-[2px] border-dashed border-ink/40 text-xs">–</span>
-          Product photos (not required yet; uploads come later)
-        </li>
       </ul>
       {state.error && <div className="mt-4"><Notice tone="error">{state.error}</Notice></div>}
       {state.ok && <div className="mt-4"><Notice>{state.ok}</Notice></div>}

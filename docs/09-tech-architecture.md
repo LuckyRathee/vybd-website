@@ -56,6 +56,14 @@ Access rules built into the schema:
 - Stock is reserved, committed and released by database functions that only the secret key can call.
 - A design cannot be set live without a price and a garment type.
 
+### Product photos
+
+Photos live in the public Supabase Storage bucket `product-images` (created by `supabase/migrations/20261128000200_product_images_bucket.sql`).
+
+- Anyone can view a photo by its URL; only the server can upload, change or delete files.
+- 5 MB per file; JPG, PNG or WebP, checked by file content, not just the name.
+- `next.config.ts` allows `next/image` to optimise images from this bucket only.
+
 ## Environments
 
 | Environment | Database | Gateway keys | Purpose |

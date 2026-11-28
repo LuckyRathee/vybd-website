@@ -33,10 +33,12 @@ Staff accounts are added the same way with `'staff'` as the role. To remove acce
 | Designs list | Built |
 | Design editor: details, price, version labels, print method, garment type | Built |
 | Stock grid per version and size, with a log of every change | Built |
-| Publish / take offline / archive, with a pre-flight checklist | Built (photo requirement deferred until uploads exist) |
+| Publish / take offline / archive, with a pre-flight checklist (price, garment type, stock rows, front photo for each version) | Built |
+| Photos: upload, describe, reorder, delete, per slot and version | Built |
+| New design form | Built |
 | Orders list | Built, read-only; state actions come with live payments |
 | Settings: announcement, shipping fee, free-shipping threshold, support contact | Built (owner only) |
-| Image uploads, add-design form, coupons, support inbox | Not built yet |
+| Coupons, support inbox | Not built yet |
 
 ## Roles
 

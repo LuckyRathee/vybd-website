@@ -4,7 +4,7 @@
 
 The online store for VYBD: a custom-built storefront, checkout and admin dashboard for a premium hoodie brand selling in India.
 
-> **Status: in development.** Built: home, shop, zipper and pullover pages, product pages with version and size pickers, the bag, the checkout form, size guide, about, contact, policy pages and order tracking. Admin dashboard at `/admin` (sign-in, designs, prices, stock, publishing, settings). The shop reads live designs from Supabase. Still to come: prices, product photos and live Razorpay payments. Anything undecided shows on the site as a "to be confirmed" marker.
+> **Status: in development.** Built: home, shop, zipper and pullover pages, product pages with version and size pickers, the bag, the checkout form, size guide, about, contact, policy pages and order tracking. Admin dashboard at `/admin` (sign-in, new designs, prices, stock, photos, publishing, settings). The shop reads live designs from Supabase. Still to come: your prices and photos in the admin, and live Razorpay payments. Anything undecided shows on the site as a "to be confirmed" marker.
 
 ## The product
 

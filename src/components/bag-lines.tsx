@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useBag } from "@/components/bag-provider";
-import { HoodieArt } from "@/components/hoodie-art";
+import { ProductVisual } from "@/components/product-visual";
 import { lineKey, MAX_QTY_PER_LINE } from "@/lib/bag";
 import { formatPrice } from "@/lib/format";
 
@@ -20,9 +20,9 @@ export function BagLines({ onNavigate }: { onNavigate?: () => void }) {
             <Link
               href={`/product/${l.slug}`}
               onClick={onNavigate}
-              className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-ink"
+              className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-ink"
             >
-              <HoodieArt design={l.design} version={l.version} className="w-16" />
+              <ProductVisual design={l.design} version={l.version} sizes="80px" artClassName="w-16" />
             </Link>
             <div className="flex min-w-0 flex-1 flex-col justify-between">
               <div className="flex items-start justify-between gap-2">

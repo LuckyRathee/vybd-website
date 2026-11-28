@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DesignDetails, PublishPanel, StockGrid, type EditorDesign } from "@/components/admin/design-editor";
-import { PageHeader } from "@/components/admin/ui";
+import { PhotosPanel } from "@/components/admin/photos-panel";
+import { Notice, PageHeader } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin/auth";
 import { db } from "@/lib/supabase/admin";
 
@@ -10,23 +11,30 @@ import { db } from "@/lib/supabase/admin";
 /** Admin pages wait for a per-request access check; they are not expected to render instantly. */
 export const instant = false;
 
-export default function AdminDesignPage({ params }: PageProps<"/admin/designs/[id]">) {
+export default function AdminDesignPage({ params, searchParams }: PageProps<"/admin/designs/[id]">) {
   return (
     <Suspense fallback={<p className="font-mono text-sm text-muted uppercase">Loading…</p>}>
-      <Editor params={params} />
+      <Editor params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Editor({ params }: { params: PageProps<"/admin/designs/[id]">["params"] }) {
+async function Editor({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/admin/designs/[id]">["params"];
+  searchParams: PageProps<"/admin/designs/[id]">["searchParams"];
+}) {
   await requireAdmin();
   const { id } = await params;
+  const isNew = (await searchParams).new === "1";
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const { data } = await db()
     .from("designs")
     .select(
-      "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, price, status, sort_order, variants(id, sku, version, size, stock, reserved)",
+      "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, price, status, sort_order, variants(id, sku, version, size, stock, reserved), design_images(id, slot, version, url, alt, sort_order)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -49,10 +57,21 @@ async function Editor({ params }: { params: PageProps<"/admin/designs/[id]">["pa
           ) : null
         }
       />
+      {isNew && (
+        <Notice>
+          Design created as a draft. Next: set the price, create stock rows, add a front photo for each version, then put it
+          live.
+        </Notice>
+      )}
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
           <DesignDetails design={design} />
           <StockGrid design={design} />
+          <PhotosPanel
+            designId={design.id}
+            images={design.design_images}
+            labels={{ a: design.version_a_label, b: design.version_b_label }}
+          />
         </div>
         <div className="lg:sticky lg:top-6 lg:self-start">
           <PublishPanel design={design} />

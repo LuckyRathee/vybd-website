@@ -24,6 +24,19 @@ export type DesignVersion = {
   artworkHex: string;
 };
 
+export const IMAGE_SLOTS = ["front", "back", "on_model", "detail", "connector", "side_by_side"] as const;
+export type ImageSlot = (typeof IMAGE_SLOTS)[number];
+
+export type DesignImage = {
+  id: string;
+  slot: ImageSlot;
+  /** Null for photos shared by both versions (back, on-model, detail...). */
+  version: VersionKey | null;
+  url: string;
+  alt: string;
+  sortOrder: number;
+};
+
 export type Design = {
   slug: string;
   name: string;
@@ -44,4 +57,6 @@ export type Design = {
    * (docs/12, Q13), and every size is treated as available.
    */
   stock: Record<VersionKey, Record<Size, number>> | null;
+  /** Product photos; empty until uploaded, in which case drawings are shown. */
+  images: DesignImage[];
 };

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { BagSummary, EmptyBag } from "@/components/bag-lines";
 import { useBag } from "@/components/bag-provider";
-import { HoodieArt } from "@/components/hoodie-art";
+import { ProductVisual } from "@/components/product-visual";
 import { Pending } from "@/components/pending";
 import { Button } from "@/components/ui";
 import { INDIAN_STATES, validateCheckout, type CheckoutDetails, type FieldErrors } from "@/lib/address";
@@ -106,8 +106,8 @@ export function CheckoutForm() {
         <ul className="space-y-3">
           {lines.map((l) => (
             <li key={lineKey(l)} className="flex items-center gap-3">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-ink">
-                <HoodieArt design={l.design} version={l.version} className="w-10" />
+              <span className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-ink">
+                <ProductVisual design={l.design} version={l.version} sizes="48px" artClassName="w-10" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold">{l.design.name}</span>
