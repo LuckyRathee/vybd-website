@@ -1,1 +1,103 @@
-# vybd-website
+# VYBD
+
+**Heavyweight hoodies. 350 GSM.**
+
+The online store for VYBD: a custom-built storefront, checkout and admin dashboard for a premium hoodie brand selling in India.
+
+> **Status: planning complete, build not started.** This repository currently holds the project documentation. Application code lands here as the build sprint begins.
+
+## The product
+
+- 350 GSM, premium relaxed oversized fit
+- Black, charcoal and off-white
+- Large illustrated artwork, printed by DTF or embroidered as the design needs
+- Zipper and pullover styles, sizes S to XXL
+- Every design comes in two artwork versions that line up when worn side by side
+
+## What is being built
+
+**Storefront**
+
+- Homepage, shop, zipper and pullover categories, one product page per design
+- Version and size pickers with live stock
+- Bag, guest checkout, order confirmation and order tracking
+- Size guide, about, contact and policy pages
+
+**Payments**
+
+- UPI, cards, netbanking and wallets through a hosted gateway checkout
+- Orders are marked paid only on a verified payment
+- Stock is reserved while a payment is in progress and released if it fails or expires
+
+**Admin dashboard**
+
+- Designs, images, prices and a stock grid per version and size
+- Order pipeline from paid to delivered, with pack lists and packing slips
+- Coupons, support inbox and store settings
+- Owner and staff roles
+
+## Design
+
+Bold, sticker-like and phone-first: chunky headlines, thick outlines, hard shadows, and product photos on black panels.
+
+| Role | Colour | Hex |
+|---|---|---|
+| Page background | Off-white | `#F3EEE4` |
+| Ink and dark panels | Near-black | `#0E0E0E` |
+| Mid surface | Charcoal | `#2B2B2E` |
+| Primary accent | Deep red | `#C4161C` |
+| Small accents | Violet, blue | `#A784FF`, `#5C7CFA` |
+
+Type: Bricolage Grotesque for headlines, Space Grotesk for body text.
+
+## Planned stack
+
+| Layer | Choice |
+|---|---|
+| Framework | Next.js (App Router), TypeScript |
+| Styling | Tailwind CSS |
+| Database and storage | PostgreSQL via Supabase |
+| Payments | Razorpay |
+| Hosting | Vercel |
+
+The stack is a working proposal and is tracked in the decisions log.
+
+## Documentation
+
+Everything about the project lives in [`docs/`](docs/README.md).
+
+| Doc | Covers |
+|---|---|
+| [Project brief](docs/01-project-brief.md) | Brand, positioning, audience, scope |
+| [Products](docs/02-products.md) | Designs, versions, garment specification, sizes |
+| [Sitemap and pages](docs/03-sitemap-and-pages.md) | Every page and its sections |
+| [Design direction](docs/04-design-direction.md) | Look, palette, type, components, voice |
+| [Customer flows](docs/05-customer-flows.md) | Buying, payment failure, tracking, exchanges |
+| [Data model](docs/06-data-model.md) | Tables, fields, stock rules |
+| [Payments and checkout](docs/07-payments-and-checkout.md) | Gateway flow, order states, test plan |
+| [Admin dashboard](docs/08-admin-dashboard.md) | Modules, roles, screens |
+| [Tech architecture](docs/09-tech-architecture.md) | Stack, structure, security, performance |
+| [Policies and support](docs/10-policies-and-support.md) | Shipping, returns, refunds, terms, privacy |
+| [Launch plan](docs/11-launch-plan.md) | Four-day sprint, launch checklist, later phases |
+| [Decisions and open questions](docs/12-decisions-and-open-questions.md) | What is decided, proposed and still open |
+
+## Roadmap
+
+| Stage | Contents |
+|---|---|
+| **Sprint day 1** | Foundation, design system, catalogue, admin product management |
+| **Sprint day 2** | Bag, checkout, payments in test mode, confirmation email |
+| **Sprint day 3** | Admin orders and stock, tracking, content and policy pages |
+| **Sprint day 4** | Polish, full payment test plan, launch |
+| **After launch** | Exchanges and refunds in the admin, courier integration, invoices, reports |
+
+## Repository layout
+
+```
+docs/        project documentation
+README.md    this file
+```
+
+---
+
+© VYBD. All rights reserved.
