@@ -40,6 +40,22 @@
 /docs                 these documents
 ```
 
+## Database setup
+
+The schema lives in `supabase/migrations/`, the starting catalogue in `supabase/seed.sql`.
+
+1. Open the Supabase dashboard, then **SQL Editor → New query**.
+2. Run each file in `supabase/migrations/` once, in name order: paste its contents into a new query and click **Run**.
+3. Paste the contents of `supabase/seed.sql` and run it. It is safe to run again.
+4. Check **Table Editor**: the tables are listed, `designs` has four drafts, and every table shows RLS enabled.
+
+Access rules built into the schema:
+
+- The publishable key (used in browsers) can read only live designs, their colours and images, and site settings.
+- Stock, orders, payments, coupons, support messages and admin users have no public access. The server reaches them with the secret key.
+- Stock is reserved, committed and released by database functions that only the secret key can call.
+- A design cannot be set live without a price and a garment type.
+
 ## Environments
 
 | Environment | Database | Gateway keys | Purpose |

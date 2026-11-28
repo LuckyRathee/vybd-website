@@ -56,7 +56,7 @@ Type: Anton for headlines, Instrument Serif italic for accent words, Permanent M
 |---|---|
 | Framework | Next.js (App Router), TypeScript |
 | Styling | Tailwind CSS |
-| Database and storage | PostgreSQL via Supabase |
+| Database and storage | PostgreSQL via Supabase (project created) |
 | Payments | Razorpay (confirmed) |
 | Hosting | Vercel |
 
@@ -102,6 +102,8 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+Settings go in `.env.local` (never committed). Copy `.env.example` and fill in the Supabase and Razorpay values. Database setup steps are in [docs/09](docs/09-tech-architecture.md#database-setup).
+
 | Script | What it does |
 |---|---|
 | `npm run dev` | Start the development server |
@@ -118,7 +120,10 @@ src/
   app/              routes: home, shop, product, bag, checkout, help and policy pages
   components/       UI pieces: header, footer, product card, pickers, type accents
   data/designs.ts   seed catalogue, replaced by the database later
-  lib/              catalogue access, types, formatting
+  lib/              catalogue access, bag, address checks, types, formatting
+supabase/
+  migrations/       database schema
+  seed.sql          starting catalogue
 ```
 
 ---
