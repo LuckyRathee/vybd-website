@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+/* Design tokens: see docs/04-design-direction.md */
+@theme {
+  --color-paper: #f3eee4;
+  --color-ink: #0e0e0e;
+  --color-charcoal: #2b2b2e;
+  --color-red: #c4161c;
+  --color-red-deep: #a11217;
+  --color-violet: #a784ff;
+  --color-blue: #5c7cfa;
+  --color-muted: #5f5a52;
+
+  --font-display: var(--font-anton), Impact, "Arial Narrow", sans-serif;
+  --font-serif: var(--font-instrument), Georgia, serif;
+  --font-marker: var(--font-marker-hand), "Comic Sans MS", cursive;
+  --font-mono: var(--font-space-mono), ui-monospace, monospace;
+  --font-sans: var(--font-space), ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-hard-sm: 3px 3px 0 var(--color-ink);
+  --shadow-hard: 5px 5px 0 var(--color-ink);
+  --shadow-hard-lg: 8px 8px 0 var(--color-ink);
+  --shadow-hard-red: 4px 4px 0 var(--color-red);
+
+  --animate-ticker: ticker 28s linear infinite;
+  --animate-fade: fade 220ms ease;
+  --animate-spin-slow: spin 18s linear infinite;
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes ticker {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-synthesis: none;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-red);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-red);
+    color: #fff;
+  }
+}
+
+@layer components {
+  /* Mixed-type headlines: an <em> inside a display heading switches to the italic serif */
+  .mix em {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: -0.02em;
+    font-size: 1.08em;
+    line-height: 0.8;
+  }
+
+  /* Hollow poster lettering */
+  .outline-text {
+    color: transparent;
+    -webkit-text-stroke: 2px currentColor;
+  }
+
+  /* Thick outline + hard offset shadow: the core sticker surface */
+  .sticker {
+    border: 3px solid var(--color-ink);
+    box-shadow: var(--shadow-hard);
+  }
+
+  /* Cards sit slightly tilted and straighten on hover or tap */
+  .tilt {
+    transition: transform 180ms ease;
+  }
+  .tilt:hover,
+  .tilt:focus-within,
+  .tilt:active {
+    transform: rotate(0deg) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

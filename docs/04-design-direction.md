@@ -29,12 +29,29 @@
 
 ## Type
 
-| Use | Typeface |
-|---|---|
-| Headlines, prices, badges | Bricolage Grotesque, extra bold |
-| Body, labels, forms | Space Grotesk |
+Five open-licence faces, each with one job. Mixing them is the point: a condensed poster face carries the weight, and the others cut in for contrast.
 
-Both are open-licence web fonts.
+| Use | Typeface | Notes |
+|---|---|---|
+| Headlines, product names, stickers | Anton | Condensed poster grotesque, always uppercase |
+| Accent words inside headlines, ticker accents, short asides | Instrument Serif, italic | Lowercase; one or two words per heading, e.g. "Heavy*weight*", "The *drop*" |
+| Hand notes | Permanent Marker | Red, slightly rotated, short (two to four words), e.g. "feel the weight", "no thin stuff" |
+| Labels, prices, specs, chips, filters | Space Mono | Uppercase, small |
+| Body copy, forms, buttons | Space Grotesk | |
+
+Rules:
+
+- One serif accent per heading at most.
+- At most one marker note per screen.
+- Marker notes are decoration and are hidden from screen readers; they never carry information the page does not already state.
+
+### Funky type pieces
+
+- **Spinning badge:** mono text running round a red circle, slowly turning (for example "350 GSM • HEAVYWEIGHT • DROP 01").
+- **Marker scribble:** hand note with an optional drawn arrow.
+- **Hollow lettering:** huge outlined "VYBD" or numbers set faintly behind panels and in the footer.
+- **Big index numbers:** "01", "02" set faintly in product panels; "No. 01" labels in mono.
+- **Ticker:** alternates Anton uppercase with serif italic lowercase.
 
 ## Voice and copy
 
@@ -64,6 +81,7 @@ Follows the positioning in [01-project-brief.md](01-project-brief.md).
 
 - Cards straighten from their tilt when tapped or hovered.
 - Ticker strips scroll continuously.
+- The spinning badge turns slowly.
 - Gallery images cross-fade when the version changes.
 - All motion is disabled when the device asks for reduced motion.
 

@@ -1,0 +1,105 @@
+import Link from "next/link";
+import type { ComponentProps, ReactNode } from "react";
+
+type Variant = "primary" | "secondary" | "dark";
+
+const variantClass: Record<Variant, string> = {
+  primary: "bg-red text-white",
+  secondary: "bg-white text-ink",
+  dark: "bg-ink text-paper",
+};
+
+const buttonBase =
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-[14px] border-[3px] border-ink px-5 font-bold tracking-wide uppercase text-[15px] whitespace-nowrap shadow-hard transition-[transform,box-shadow] duration-100 active:translate-x-[3px] active:translate-y-[3px] active:shadow-hard-sm disabled:cursor-not-allowed disabled:opacity-60 disabled:active:translate-x-0 disabled:active:translate-y-0 disabled:active:shadow-hard";
+
+export function ButtonLink({
+  variant = "primary",
+  className = "",
+  ...props
+}: ComponentProps<typeof Link> & { variant?: Variant }) {
+  return <Link className={`${buttonBase} ${variantClass[variant]} ${className}`} {...props} />;
+}
+
+export function Button({
+  variant = "primary",
+  className = "",
+  ...props
+}: ComponentProps<"button"> & { variant?: Variant }) {
+  return <button className={`${buttonBase} ${variantClass[variant]} ${className}`} {...props} />;
+}
+
+/** Rotated label for facts and states ("350 GSM", "New", "Sold out"). */
+export function Sticker({
+  children,
+  tone = "dark",
+  rotate = -3,
+  className = "",
+}: {
+  children: ReactNode;
+  tone?: "dark" | "red" | "violet" | "paper";
+  rotate?: number;
+  className?: string;
+}) {
+  const tones = {
+    dark: "bg-ink text-paper",
+    red: "bg-red text-white",
+    violet: "bg-violet text-ink",
+    paper: "bg-paper text-ink",
+  };
+  return (
+    <span
+      style={{ transform: `rotate(${rotate}deg)` }}
+      className={`inline-block border-[3px] border-ink px-3 py-1 font-display text-[15px] tracking-[0.03em] whitespace-nowrap uppercase shadow-hard-sm ${tones[tone]} ${className}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function Chip({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <span
+      className={`inline-block rounded-full border-[2.5px] border-ink bg-white px-3 py-0.5 font-mono text-[11px] font-bold tracking-[0.06em] uppercase ${className}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Sideways-scrolling strip of short facts between sections. */
+export function Ticker({ items, className = "" }: { items: string[]; className?: string }) {
+  const row = (hidden: boolean) => (
+    <div className="flex shrink-0 items-center" aria-hidden={hidden || undefined}>
+      {items.map((item, i) => (
+        <span key={i} className="flex items-center">
+          <span className="mx-5 text-red">✦</span>
+          {i % 2 ? (
+            <em className="font-serif text-[1.35em] leading-none font-normal tracking-normal normal-case">{item}</em>
+          ) : (
+            item
+          )}
+        </span>
+      ))}
+    </div>
+  );
+  return (
+    <div
+      className={`overflow-hidden border-y-[3px] border-ink bg-ink py-2.5 font-display text-[22px] tracking-[0.02em] text-paper uppercase ${className}`}
+    >
+      <div className="flex w-max animate-ticker">
+        {row(false)}
+        {row(true)}
+        {row(true)}
+        {row(true)}
+      </div>
+    </div>
+  );
+}
+
+export function SectionTitle({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <h2 className={`mix font-display text-[40px] leading-[0.95] tracking-[0.005em] uppercase md:text-6xl ${className}`}>
+      {children}
+    </h2>
+  );
+}

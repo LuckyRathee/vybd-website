@@ -48,7 +48,7 @@ Bold, sticker-like and phone-first: chunky headlines, thick outlines, hard shado
 | Primary accent | Deep red | `#C4161C` |
 | Small accents | Violet, blue | `#A784FF`, `#5C7CFA` |
 
-Type: Bricolage Grotesque for headlines, Space Grotesk for body text.
+Type: Anton for headlines, Instrument Serif italic for accent words, Permanent Marker for hand notes, Space Mono for labels and Space Grotesk for body text.
 
 ## Planned stack
 
