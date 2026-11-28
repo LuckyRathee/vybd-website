@@ -1,10 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, Instrument_Serif, Permanent_Marker, Space_Grotesk, Space_Mono } from "next/font/google";
-import { BagDrawer } from "@/components/bag-drawer";
-import { BagProvider } from "@/components/bag-provider";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
-import { getDesigns } from "@/lib/catalogue";
 import "./globals.css";
 
 /* Type system: docs/04-design-direction.md */
@@ -27,26 +22,12 @@ export const viewport: Viewport = {
   themeColor: "#0e0e0e",
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const designs = await getDesigns();
+export default function RootLayout({ children }: LayoutProps<"/">) {
   const fonts = [anton, serif, marker, mono, body].map((f) => f.variable).join(" ");
   return (
     <html lang="en-IN" className={`${fonts} antialiased`}>
       <body className="flex min-h-dvh flex-col">
-        <a
-          href="#main"
-          className="sr-only z-50 rounded-lg bg-ink px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
-        >
-          Skip to content
-        </a>
-        <BagProvider designs={designs}>
-          <SiteHeader />
-          <main id="main" className="flex-1">
-            {children}
-          </main>
-          <SiteFooter />
-          <BagDrawer />
-        </BagProvider>
+        {children}
         <div aria-hidden className="grain" />
       </body>
     </html>

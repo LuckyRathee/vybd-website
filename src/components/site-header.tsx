@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BagButton } from "@/components/bag-drawer";
+import { getSiteSettings } from "@/lib/catalogue";
 
 const nav = [
   { href: "/shop", label: "Shop all" },
@@ -18,11 +19,12 @@ export function Logo({ className = "" }: { className?: string }) {
   );
 }
 
-export function SiteHeader() {
+export async function SiteHeader() {
+  const { announcement } = await getSiteSettings();
   return (
     <header className="sticky top-0 z-30">
       <div className="flex h-8 items-center justify-center bg-ink px-4 text-[11px] font-bold tracking-[0.12em] text-paper uppercase">
-        Drop 01 is live <span className="mx-2 text-red">✦</span> Winter hoodies
+        {announcement} <span className="mx-2 text-red">✦</span> Winter hoodies
       </div>
       <div className="border-b-[3px] border-ink bg-paper">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-6">

@@ -1,0 +1,63 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { DesignDetails, PublishPanel, StockGrid, type EditorDesign } from "@/components/admin/design-editor";
+import { PageHeader } from "@/components/admin/ui";
+import { requireAdmin } from "@/lib/admin/auth";
+import { db } from "@/lib/supabase/admin";
+
+
+/** Admin pages wait for a per-request access check; they are not expected to render instantly. */
+export const instant = false;
+
+export default function AdminDesignPage({ params }: PageProps<"/admin/designs/[id]">) {
+  return (
+    <Suspense fallback={<p className="font-mono text-sm text-muted uppercase">Loading…</p>}>
+      <Editor params={params} />
+    </Suspense>
+  );
+}
+
+async function Editor({ params }: { params: PageProps<"/admin/designs/[id]">["params"] }) {
+  await requireAdmin();
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+
+  const { data } = await db()
+    .from("designs")
+    .select(
+      "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, price, status, sort_order, variants(id, sku, version, size, stock, reserved)",
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (!data) notFound();
+  const design = data as EditorDesign;
+
+  return (
+    <div className="space-y-6">
+      <Link href="/admin/designs" className="font-mono text-xs font-bold uppercase underline underline-offset-2">
+        ← All designs
+      </Link>
+      <PageHeader
+        title={design.name}
+        sub={`/${design.slug}`}
+        actions={
+          design.status === "live" ? (
+            <Link href={`/product/${design.slug}`} className="font-mono text-xs font-bold uppercase underline underline-offset-2">
+              View on shop →
+            </Link>
+          ) : null
+        }
+      />
+      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <div className="space-y-6">
+          <DesignDetails design={design} />
+          <StockGrid design={design} />
+        </div>
+        <div className="lg:sticky lg:top-6 lg:self-start">
+          <PublishPanel design={design} />
+        </div>
+      </div>
+    </div>
+  );
+}

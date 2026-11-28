@@ -10,6 +10,9 @@ import { getDesign, getDesigns } from "@/lib/catalogue";
 
 export async function generateStaticParams() {
   const designs = await getDesigns();
+  // The build needs at least one path. With no live designs yet, this
+  // placeholder renders the not-found page.
+  if (designs.length === 0) return [{ slug: "coming-soon" }];
   return designs.map((d) => ({ slug: d.slug }));
 }
 

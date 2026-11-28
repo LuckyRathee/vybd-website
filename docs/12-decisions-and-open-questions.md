@@ -68,6 +68,7 @@ The single place where the state of every decision is recorded. Update this file
 | Date | Change |
 |---|---|
 | 2026-11-28 | Docs created around a pair model: a design sold as two hoodies with a size each. |
+| 2026-11-28 | Admin dashboard first release built; the shop now reads live designs from the database. |
 | 2026-11-28 | Supabase project created; database schema and seed written (D17). |
 | 2026-11-28 | Razorpay confirmed as the payment gateway (D16). |
 | 2026-11-28 | Positioning changed to product-first (D5). Selling unit changed from a pair to a single hoodie (D14). The pair model, pair pricing, two-size picker, gift note and second address were removed from the first release. Palette revision approved (D4). |

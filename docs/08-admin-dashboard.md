@@ -2,6 +2,42 @@
 
 Lives at `/admin`, behind login. Not linked from the public site and excluded from search engines.
 
+## Getting access
+
+The admin lives at `/admin`. Signing in needs two things: a Supabase Auth account, and a row in `admin_users` that marks it as staff. A login without that row is refused.
+
+**First owner account**
+
+1. Supabase dashboard → **Authentication → Users → Add user → Create new user**. Enter the owner's email and a strong password, and tick **Auto confirm user**.
+2. **SQL Editor → New query**, replace the email, and run:
+
+   ```sql
+   insert into public.admin_users (id, email, name, role)
+   select id, email, 'Owner', 'owner'
+   from auth.users
+   where email = 'owner@example.com';
+   ```
+
+3. Sign in at `/admin/login`.
+
+Staff accounts are added the same way with `'staff'` as the role. To remove access, set `active` to false in `admin_users`.
+
+**Turn off public sign-ups.** Supabase → **Authentication → Sign In / Providers** → switch off **Allow new users to sign up**. Staff accounts are only ever created from the dashboard.
+
+## What is built (first release)
+
+| Screen | Status |
+|---|---|
+| Sign in / sign out | Built |
+| Overview: live designs, orders to pack and ship, low stock | Built |
+| Designs list | Built |
+| Design editor: details, price, version labels, print method, garment type | Built |
+| Stock grid per version and size, with a log of every change | Built |
+| Publish / take offline / archive, with a pre-flight checklist | Built (photo requirement deferred until uploads exist) |
+| Orders list | Built, read-only; state actions come with live payments |
+| Settings: announcement, shipping fee, free-shipping threshold, support contact | Built (owner only) |
+| Image uploads, add-design form, coupons, support inbox | Not built yet |
+
 ## Roles
 
 | Role | Can do |

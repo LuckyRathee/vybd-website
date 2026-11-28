@@ -91,6 +91,11 @@ export default async function HomePage() {
           </Link>
         </div>
 
+        {designs.length === 0 && (
+          <p className="reveal mt-8 rounded-2xl border-[3px] border-dashed border-ink/40 p-6 font-display text-3xl uppercase">
+            The first designs land <em className="font-serif normal-case text-red">soon.</em>
+          </p>
+        )}
         <div className="mt-8 space-y-10">
           {designs.map((d, i) => {
             const flip = i % 2 === 1;
