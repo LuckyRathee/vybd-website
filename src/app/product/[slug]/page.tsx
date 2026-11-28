@@ -69,7 +69,7 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
       </section>
 
       <section className="pt-12" aria-labelledby="details-title">
-        <SectionTitle style={{ "--accent": "#a784ff" } as CSSProperties}>
+        <SectionTitle style={{ "--accent": "#6a3be0" } as CSSProperties}>
           <span id="details-title">Up <em>close</em></span>
         </SectionTitle>
         <ul className="mt-5 grid grid-cols-3 gap-3 md:gap-5">
@@ -87,7 +87,7 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
       </section>
 
       <section className="pt-12" aria-labelledby="match-title">
-        <SectionTitle style={{ "--accent": "#5c7cfa" } as CSSProperties}>
+        <SectionTitle style={{ "--accent": "#3550e0" } as CSSProperties}>
           <span id="match-title">The <em>other</em> one</span>
         </SectionTitle>
         <div className="mt-5 flex items-center gap-4 rounded-2xl border-[3px] border-dashed border-ink bg-white p-3 md:max-w-xl">

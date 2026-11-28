@@ -24,7 +24,8 @@
 | Small accents | Violet, blue | `#A784FF`, `#5C7CFA` | Butterfly artwork |
 
 - Red is the one loud colour: primary buttons, the highlighted word in a headline, the bag count.
-- Violet and blue are used sparingly, never for buttons or text.
+- Violet and blue are used sparingly as accents: serif accent words, marker notes, ticker accents and card edge strips. Never for buttons or body text.
+- On light backgrounds, accent text uses the deeper text variants (violet `#6A3BE0`, blue `#3550E0`) so it meets contrast; the lighter values are for fills and dark backgrounds.
 - Values are checked for contrast when built; small adjustments are allowed to meet WCAG AA.
 
 ## Type
@@ -35,7 +36,7 @@ Five open-licence faces, each with one job. Mixing them is the point: a condense
 |---|---|---|
 | Headlines, product names, stickers | Anton | Condensed poster grotesque, always uppercase |
 | Accent words inside headlines, ticker accents, short asides | Instrument Serif, italic | Lowercase; one or two words per heading, e.g. "Heavy*weight*", "The *drop*" |
-| Hand notes | Permanent Marker | Red, slightly rotated, short (two to four words), e.g. "feel the weight", "no thin stuff" |
+| Hand notes | Permanent Marker | Red, violet or blue, slightly rotated, short (two to four words), e.g. "feel the weight", "read the specs" |
 | Labels, prices, specs, chips, filters | Space Mono | Uppercase, small |
 | Body copy, forms, buttons | Space Grotesk | |
 

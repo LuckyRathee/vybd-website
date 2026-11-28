@@ -9,6 +9,9 @@
   --color-red-deep: #a11217;
   --color-violet: #a784ff;
   --color-blue: #5c7cfa;
+  /* Accent text on light backgrounds (meets WCAG AA) */
+  --color-violet-ink: #6a3be0;
+  --color-blue-ink: #3550e0;
   --color-muted: #5f5a52;
 
   --font-display: var(--font-anton), Impact, "Arial Narrow", sans-serif;

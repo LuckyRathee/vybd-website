@@ -4,7 +4,7 @@
 
 The online store for VYBD: a custom-built storefront, checkout and admin dashboard for a premium hoodie brand selling in India.
 
-> **Status: in development.** The storefront foundation is built: home, shop, zipper and pullover pages, and a product page with version and size pickers. Prices, product photos, the bag, checkout, payments and the admin dashboard are still to come.
+> **Status: in development.** Built: home, shop, zipper and pullover pages, product pages with version and size pickers, the bag, the checkout form, size guide, about, contact, policy pages and order tracking. Still to come: prices, product photos, live Razorpay payments, the order database and the admin dashboard. Anything undecided shows on the site as a "to be confirmed" marker.
 
 ## The product
 
@@ -57,10 +57,10 @@ Type: Anton for headlines, Instrument Serif italic for accent words, Permanent M
 | Framework | Next.js (App Router), TypeScript |
 | Styling | Tailwind CSS |
 | Database and storage | PostgreSQL via Supabase |
-| Payments | Razorpay |
+| Payments | Razorpay (confirmed) |
 | Hosting | Vercel |
 
-The stack is a working proposal and is tracked in the decisions log.
+Razorpay is confirmed; the rest of the stack is a working proposal tracked in the decisions log.
 
 ## Documentation
 
@@ -115,7 +115,7 @@ Open [http://localhost:3000](http://localhost:3000).
 ```
 docs/               project documentation
 src/
-  app/              routes: home, shop, zipper, pullover, product/[slug]
+  app/              routes: home, shop, product, bag, checkout, help and policy pages
   components/       UI pieces: header, footer, product card, pickers, type accents
   data/designs.ts   seed catalogue, replaced by the database later
   lib/              catalogue access, types, formatting

@@ -1,0 +1,73 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ContentPage, Section } from "@/components/content-page";
+import { Pending } from "@/components/pending";
+
+export const metadata: Metadata = {
+  title: "Contact and support",
+  description: "Get help with a VYBD order: sizing, delivery, exchanges and payments.",
+};
+
+const faqs: { q: string; a: React.ReactNode }[] = [
+  {
+    q: "Which size should I pick?",
+    a: (
+      <>
+        The cut is relaxed and oversized. See the <Link href="/size-guide" className="underline underline-offset-2">size guide</Link>.
+      </>
+    ),
+  },
+  {
+    q: "What is the difference between the two versions of a design?",
+    a: "Each design comes in two versions whose artwork lines up when worn side by side. Pick whichever you like; they are sold separately.",
+  },
+  { q: "How do I pay?", a: "Payments go through Razorpay: UPI, cards, netbanking and wallets." },
+  { q: "How long does delivery take?", a: <Pending q="Q15" inline>delivery times to be confirmed</Pending> },
+  { q: "Can I exchange for a different size?", a: <Pending q="Q16" inline>exchange rules to be confirmed</Pending> },
+  { q: "Is the connector included?", a: <Pending q="Q10" inline>to be confirmed</Pending> },
+];
+
+export default function ContactPage() {
+  return (
+    <ContentPage
+      eyebrow="Help · Support"
+      title={
+        <>
+          Talk <em>to us</em>
+        </>
+      }
+      intro="Questions about sizing, an order or a return? Reach us directly."
+    >
+      <Section n="01" title="Reach us">
+        <ul className="grid gap-3 sm:grid-cols-3">
+          {["Email", "WhatsApp", "Hours"].map((label) => (
+            <li key={label} className="rounded-2xl border-[3px] border-ink bg-white p-4 shadow-hard-sm">
+              <p className="font-mono text-[11px] font-bold text-muted uppercase">{label}</p>
+              <p className="mt-1">
+                <Pending q="Q19" inline>to be added</Pending>
+              </p>
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm">
+          Already ordered?{" "}
+          <Link href="/track" className="font-bold underline underline-offset-2">
+            Track your order
+          </Link>
+          .
+        </p>
+      </Section>
+
+      <Section n="02" title="Quick answers">
+        <dl className="space-y-3">
+          {faqs.map((f) => (
+            <div key={f.q} className="rounded-2xl border-[3px] border-ink bg-white p-4 shadow-hard-sm">
+              <dt className="font-bold">{f.q}</dt>
+              <dd className="mt-1 text-sm">{f.a}</dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
+    </ContentPage>
+  );
+}

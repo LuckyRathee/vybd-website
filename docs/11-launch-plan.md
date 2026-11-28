@@ -64,6 +64,7 @@ These block the build or the launch. Owners are the brand side unless noted.
 
 - [ ] Every live design has price, images with alt text, and stock.
 - [ ] All policy pages published with decided terms.
+- [ ] No "to be confirmed" markers left on the site (search the code for `<Pending`).
 - [ ] Contact details correct in footer, contact page and emails.
 - [ ] Payment test plan passed in test mode.
 - [ ] Gateway account approved; live keys set in production only.

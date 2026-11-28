@@ -4,7 +4,7 @@ import { Logo } from "@/components/site-header";
 export function SiteFooter() {
   return (
     <footer className="mt-20 border-t-[3px] border-ink bg-ink text-paper">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-[1.4fr_1fr_1fr] md:px-6">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-6">
         <div>
           <Logo className="text-paper [&>span]:border-paper" />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-paper/75">
@@ -20,8 +20,24 @@ export function SiteFooter() {
           </ul>
         </div>
         <div>
-          <h2 className="text-xs font-bold tracking-[0.16em] text-paper/60 uppercase">Pay with</h2>
-          <p className="mt-3 text-sm font-bold">UPI · Cards · Netbanking · Wallets</p>
+          <h2 className="text-xs font-bold tracking-[0.16em] text-paper/60 uppercase">Help</h2>
+          <ul className="mt-3 space-y-2 font-bold">
+            <li><Link href="/size-guide" className="hover:text-red">Size guide</Link></li>
+            <li><Link href="/track" className="hover:text-red">Track my order</Link></li>
+            <li><Link href="/contact" className="hover:text-red">Contact and support</Link></li>
+            <li><Link href="/about" className="hover:text-red">About VYBD</Link></li>
+          </ul>
+        </div>
+        <div>
+          <h2 className="text-xs font-bold tracking-[0.16em] text-paper/60 uppercase">Policies</h2>
+          <ul className="mt-3 space-y-2 font-bold">
+            <li><Link href="/policies/shipping" className="hover:text-red">Shipping</Link></li>
+            <li><Link href="/policies/returns" className="hover:text-red">Returns</Link></li>
+            <li><Link href="/policies/refunds" className="hover:text-red">Refunds</Link></li>
+            <li><Link href="/policies/terms" className="hover:text-red">Terms</Link></li>
+            <li><Link href="/policies/privacy" className="hover:text-red">Privacy</Link></li>
+          </ul>
+          <p className="mt-5 text-xs font-bold text-paper/70">UPI · Cards · Netbanking · Wallets via Razorpay</p>
         </div>
       </div>
       <div className="overflow-hidden px-4 md:px-6" aria-hidden>

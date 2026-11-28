@@ -85,8 +85,8 @@ export function Scribble({
 
 const toneText = {
   red: "text-red",
-  violet: "text-violet",
-  blue: "text-blue",
+  violet: "text-violet-ink",
+  blue: "text-blue-ink",
   ink: "text-ink",
   paper: "text-paper",
 } as const;

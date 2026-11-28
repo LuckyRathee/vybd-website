@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useBag } from "@/components/bag-provider";
 import { HoodieArt } from "@/components/hoodie-art";
 import { Stage } from "@/components/stage";
 import { Button } from "@/components/ui";
@@ -14,13 +15,21 @@ function available(design: Design, version: VersionKey, size: Size) {
 
 /**
  * Gallery, version picker, size picker and the add button for one design.
- * Adding to the bag arrives with the bag and checkout (sprint day 2).
+ * Adding is enabled once the design has a price (docs/12, Q12).
  */
 export function ProductBuy({ design }: { design: Design }) {
   const [version, setVersion] = useState<VersionKey>("a");
   const [size, setSize] = useState<Size | null>(null);
   const current = design.versions.find((v) => v.key === version)!;
   const priced = design.price !== null;
+
+  const { add, setOpen } = useBag();
+
+  function addToBag() {
+    if (!priced || !size) return;
+    add({ slug: design.slug, version, size });
+    setOpen(true);
+  }
 
   function pickVersion(key: VersionKey) {
     setVersion(key);
@@ -127,7 +136,12 @@ export function ProductBuy({ design }: { design: Design }) {
                 {size ? ` · Size ${size}` : " · Pick a size"}
               </p>
             </div>
-            <Button disabled className="md:w-full" title={priced ? "Bag opens with checkout" : "Price not set yet"}>
+            <Button
+              disabled={!priced || !size}
+              onClick={addToBag}
+              className="md:w-full"
+              title={priced ? undefined : "Price not set yet"}
+            >
               {priced ? (size ? "Add to bag →" : "Pick a size") : "Coming soon"}
             </Button>
           </div>

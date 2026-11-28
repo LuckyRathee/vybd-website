@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { BagButton } from "@/components/bag-drawer";
 
 const nav = [
   { href: "/shop", label: "Shop all" },
   { href: "/shop/zipper", label: "Zipper" },
   { href: "/shop/pullover", label: "Pullover" },
+  { href: "/size-guide", label: "Size guide" },
 ];
 
 export function Logo({ className = "" }: { className?: string }) {
@@ -63,13 +65,7 @@ export function SiteHeader() {
                 ))}
               </nav>
             </details>
-            <span
-              className="flex size-11 items-center justify-center rounded-[10px] border-[3px] border-ink bg-red font-bold text-white shadow-hard-sm"
-              aria-label="Bag, 0 items"
-              title="Bag"
-            >
-              0
-            </span>
+            <BagButton />
           </div>
         </div>
       </div>

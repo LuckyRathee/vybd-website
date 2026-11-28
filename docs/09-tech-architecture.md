@@ -11,7 +11,7 @@
 | Database | PostgreSQL (managed, via Supabase) | Transactions for stock reservation; managed backups |
 | Image storage | Supabase Storage | Product images uploaded from the admin |
 | Admin auth | Supabase Auth, email and password | Passwords never stored in the app's own tables |
-| Payments | Razorpay hosted checkout | See [07-payments-and-checkout.md](07-payments-and-checkout.md) |
+| Payments | Razorpay hosted checkout (decided) | See [07-payments-and-checkout.md](07-payments-and-checkout.md) |
 | Email | A transactional email service (Resend proposed) | Order and shipping emails |
 | Hosting | Vercel | Preview link per change, simple custom domain setup |
 

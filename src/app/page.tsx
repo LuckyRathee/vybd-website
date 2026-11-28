@@ -172,7 +172,7 @@ export default async function HomePage() {
       {/* The build */}
       <section className="relative mx-auto max-w-6xl px-4 pt-20 md:px-6" aria-labelledby="build-title">
         <div className="reveal flex flex-wrap items-end gap-x-5 gap-y-2">
-          <SectionTitle style={accent("#5c7cfa")}>
+          <SectionTitle style={accent("#3550e0")}>
             <span id="build-title">
               Built <em>heavy</em>
             </span>
@@ -192,7 +192,7 @@ export default async function HomePage() {
 
       {/* Details */}
       <section className="mx-auto max-w-6xl px-4 pt-20 md:px-6" aria-labelledby="details-title">
-        <SectionTitle className="reveal" style={accent("#a784ff")}>
+        <SectionTitle className="reveal" style={accent("#6a3be0")}>
           <span id="details-title">
             The <em>little</em> things
           </span>

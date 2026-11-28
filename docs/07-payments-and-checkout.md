@@ -3,7 +3,7 @@
 ## Gateway
 
 - **Decided:** an Indian payment gateway with UPI, cards, netbanking and wallets.
-- **Proposed:** Razorpay. Cashfree is the alternative if account approval is faster there.
+- **Decided:** Razorpay.
 - The gateway's own hosted payment sheet is used. Card numbers, UPI IDs and bank details never pass through or get stored on VYBD's server.
 - Fees are whatever the gateway quotes at sign-up. They are not recorded here.
 
