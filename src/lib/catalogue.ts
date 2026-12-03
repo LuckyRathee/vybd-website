@@ -22,22 +22,40 @@ type DesignRow = {
   print_method: PrintMethod | null;
   version_a_label: string;
   version_b_label: string;
+  has_versions: boolean;
   price: number | null;
   status: "draft" | "live" | "archived";
   sort_order: number;
-  design_colours: { name: string; hex: string; sort_order: number }[];
-  variants: { version: VersionKey; size: Size; stock: number; reserved: number }[];
-  design_images: { id: string; slot: ImageSlot; version: VersionKey | null; url: string; alt: string; sort_order: number }[];
+  design_colours: { id: string; name: string; hex: string; sort_order: number }[];
+  variants: { colour_id: string; version: VersionKey; size: Size; stock: number; reserved: number }[];
+  design_images: {
+    id: string;
+    slot: ImageSlot;
+    version: VersionKey | null;
+    colour_id: string | null;
+    url: string;
+    alt: string;
+    sort_order: number;
+  }[];
 };
 
 export function toDesign(row: DesignRow): Design {
   const art = artworkColours[row.slug] ?? defaultArtwork;
-  const colour = [...row.design_colours].sort((x, y) => x.sort_order - y.sort_order)[0] ?? { name: "Black", hex: "#0e0e0e" };
+  const sortedColours = [...row.design_colours].sort((x, y) => x.sort_order - y.sort_order);
+  const colours = sortedColours.length ? sortedColours : [{ id: "", name: "Black", hex: "#0e0e0e", sort_order: 0 }];
+  const colourName = new Map(colours.map((c) => [c.id, c.name]));
 
-  // No variant row means that version and size cannot be bought.
-  const stock = { a: {}, b: {} } as Record<VersionKey, Record<Size, number>>;
-  for (const v of ["a", "b"] as const) for (const s of SIZES) stock[v][s] = 0;
-  for (const v of row.variants) stock[v.version][v.size] = Math.max(0, v.stock - v.reserved);
+  // Stock by colour, version and size. No variant row means it cannot be bought.
+  const stock: Record<string, Record<VersionKey, Record<Size, number>>> = {};
+  for (const c of colours) {
+    stock[c.name] = { a: {} as Record<Size, number>, b: {} as Record<Size, number> };
+    for (const v of ["a", "b"] as const) for (const s of SIZES) stock[c.name][v][s] = 0;
+  }
+  for (const v of row.variants) {
+    const name = colourName.get(v.colour_id);
+    if (!name || (!row.has_versions && v.version === "b")) continue;
+    stock[name][v.version][v.size] = Math.max(0, v.stock - v.reserved);
+  }
 
   return {
     slug: row.slug,
@@ -46,7 +64,9 @@ export function toDesign(row: DesignRow): Design {
     description: row.description,
     garmentType: row.garment_type,
     printMethod: row.print_method,
-    colour: { name: colour.name, hex: colour.hex },
+    colours: colours.map((c) => ({ name: c.name, hex: c.hex })),
+    colour: { name: colours[0].name, hex: colours[0].hex },
+    hasVersions: row.has_versions,
     versions: [
       { key: "a", label: row.version_a_label, artworkHex: art.a },
       { key: "b", label: row.version_b_label, artworkHex: art.b },
@@ -57,12 +77,20 @@ export function toDesign(row: DesignRow): Design {
     stock,
     images: [...(row.design_images ?? [])]
       .sort((x, y) => x.sort_order - y.sort_order)
-      .map((i) => ({ id: i.id, slot: i.slot, version: i.version, url: i.url, alt: i.alt, sortOrder: i.sort_order })),
+      .map((i) => ({
+        id: i.id,
+        slot: i.slot,
+        version: i.version,
+        colour: i.colour_id ? (colourName.get(i.colour_id) ?? null) : null,
+        url: i.url,
+        alt: i.alt,
+        sortOrder: i.sort_order,
+      })),
   };
 }
 
 export const DESIGN_SELECT =
-  "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, price, status, sort_order, design_colours(name, hex, sort_order), variants(version, size, stock, reserved), design_images(id, slot, version, url, alt, sort_order)";
+  "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, has_versions, price, status, sort_order, design_colours(id, name, hex, sort_order), variants(colour_id, version, size, stock, reserved), design_images(id, slot, version, colour_id, url, alt, sort_order)";
 
 async function liveDesigns(): Promise<Design[]> {
   "use cache";
@@ -73,11 +101,7 @@ async function liveDesigns(): Promise<Design[]> {
     return seedDesigns.filter((d) => d.status === "live").sort((a, b) => a.sortOrder - b.sortOrder);
   }
 
-  const { data, error } = await db()
-    .from("designs")
-    .select(DESIGN_SELECT)
-    .eq("status", "live")
-    .order("sort_order");
+  const { data, error } = await db().from("designs").select(DESIGN_SELECT).eq("status", "live").order("sort_order");
   if (error) throw new Error(`Could not load the catalogue: ${error.message}`);
   return (data as unknown as DesignRow[]).map(toDesign);
 }
@@ -92,15 +116,8 @@ export async function getDesign(slug: string): Promise<Design | null> {
   return all.find((d) => d.slug === slug) ?? null;
 }
 
-export function isSizeAvailable(design: Design, version: VersionKey, size: Size): boolean {
-  if (design.stock === null) return true;
-  return design.stock[version][size] > 0;
-}
-
-export function isSoldOut(design: Design): boolean {
-  if (design.stock === null) return false;
-  return Object.values(design.stock).every((sizes) => Object.values(sizes).every((n) => n <= 0));
-}
+/** Re-exported for server components; browser code imports from design-helpers directly. */
+export { isSoldOut } from "@/lib/design-helpers";
 
 export type PublicSettings = { announcement: string };
 

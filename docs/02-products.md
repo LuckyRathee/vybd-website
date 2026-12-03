@@ -5,7 +5,9 @@
 **Decided.** The selling unit is a single hoodie.
 
 - A **design** is one artwork (for example Phoenix Rise).
-- Each design comes in two **versions**, A and B. Their artwork is mirrored or continues from one to the other, so the two line up when worn side by side.
+- **Paired designs** come in two **versions**, A and B. Their artwork is mirrored or continues from one to the other, so the two line up when worn side by side.
+- **Single designs** are one hoodie: no version choice.
+- A design can come in **several colours** (each with its own stock and photos).
 - A customer buys one hoodie by choosing a design, a version and a size.
 - The other version is offered as a small "matching piece" suggestion on the product page. It is optional and never required.
 - Version labels are editable per design. What to call them is Open.
@@ -19,7 +21,7 @@ As supplied by the owner. This is the heart of the product story and appears on 
 | Fabric | 80% cotton / 20% polyester | Open: given as a target, not yet final |
 | Weight | 350 GSM | Decided |
 | Fit | Premium relaxed oversized | Decided |
-| Colours | Black, charcoal, off-white | Decided (see conflict below) |
+| Colours | Per design: black, off-white, maroon, navy; Graffiti Play in black, pink and cream | Decided |
 | Printing | DTF or embroidery, as appropriate per design | Decided; method per design is Open |
 | Connector | Detachable, at elbow level | Decided |
 | Zipper | Premium metal or quality branded zipper (zip styles) | Decided |
@@ -36,21 +38,17 @@ Two garment types, each with its own category page:
 
 ## Launch designs
 
-Taken from the reference images. Names and taglines are as written on the references.
+Decided 2026-12-03. Starting stock: 10 per size for every version and colour.
 
-| Design | Tagline on reference | Artwork | Garment colour in reference | Type in reference |
+| Design | Type | Versions | Colours | Stock |
 |---|---|---|---|---|
-| Heartlink | Connected Hearts | Thorn heart, half on each version | Maroon | Open |
-| Phoenix Rise | Reborn Together | Red phoenix, mirrored, wings onto sleeves | Black | Pullover (to confirm) |
-| Floral Twin | Two Blooms • One Branch | Blossom branch continuing across versions | Off-white | Zipper |
-| Butterfly design (name Open) | Open | Butterfly wing, blue on one version, violet on the other | Black | Pullover (to confirm) |
-
-**Conflicts to resolve**
-
-- Heartlink is maroon in the reference, and maroon is not in the stated colour list (black, charcoal, off-white).
-- The names and taglines on the references are couple-themed, which does not fit the product-first positioning. Whether they stay or are reworded is Open.
-
-**Open:** whether this is the full launch list, and whether a design is sold in more than one garment colour. If it is, colour becomes a further choice on the product page and a further dimension of stock.
+| Phoenix Rise | Pullover | A + B | Black | 100 |
+| Floral Twin | Zipper | A + B | Off-white | 100 |
+| Heartlink | Open (Q4) | A + B | Maroon | 100 |
+| Butterfly | Pullover | A (blue) + B (violet) | Black | 100 |
+| Lunar Butterfly | Pullover (to confirm, Q6) | Single | Black | 50 |
+| VYBD Varsity | Zipper | Single | Navy | 50 |
+| Graffiti Play | Zipper | Single | Black, Pink, Cream | 150 |
 
 ## The connector
 
@@ -87,5 +85,6 @@ Each design has a detachable connector at elbow level. Three of the references s
 | Detail | Close-up of the print or embroidery and the fabric |
 | Connector detail | Close-up of the connector |
 | Side by side | Both versions together; shown small in the matching-piece module |
+| Rack cut-out | Transparent PNG/WebP of the hoodie on its hanger, front-facing; used on the home page rack (per version and colour) |
 
 **Open:** the current reference images all show two hoodies together, mostly on two models. Lead images of a single hoodie do not exist yet, and the wordmark on the garments differs between references. They should not be published as product photos until confirmed.

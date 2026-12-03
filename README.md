@@ -9,10 +9,10 @@ The online store for VYBD: a custom-built storefront, checkout and admin dashboa
 ## The product
 
 - 350 GSM, premium relaxed oversized fit
-- Black, charcoal and off-white
+- Seven launch designs in black, off-white, maroon, navy, and a black, pink and cream colourway
 - Large illustrated artwork, printed by DTF or embroidered as the design needs
 - Zipper and pullover styles, sizes S to XXL
-- Every design comes in two artwork versions that line up when worn side by side
+- Some designs come in two artwork versions that line up when worn side by side
 
 ## What is being built
 

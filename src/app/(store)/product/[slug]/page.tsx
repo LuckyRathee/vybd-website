@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/product/[slug]">)
   if (!design) return {};
   return {
     title: `${design.name} hoodie`,
-    description: `${design.name}: heavyweight 350 GSM ${design.colour.name.toLowerCase()} hoodie, relaxed oversized fit.`,
+    description: `${design.name}: heavyweight 350 GSM ${design.colours.map((c) => c.name.toLowerCase()).join(", ")} hoodie, relaxed oversized fit.`,
   };
 }
 

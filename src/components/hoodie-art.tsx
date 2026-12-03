@@ -1,3 +1,4 @@
+import { findColour, isLightHex } from "@/lib/design-helpers";
 import type { Design, VersionKey } from "@/lib/types";
 
 /**
@@ -49,6 +50,7 @@ function Motif({ slug, hex }: { slug: string; hex: string }) {
         </g>
       );
     case "butterfly":
+    case "lunar-butterfly":
       return (
         <g fill="none" stroke={hex} strokeWidth={2.5} strokeLinejoin="round">
           <path d="M104 96 C128 74 166 80 160 108 C156 124 130 128 108 124 Z" fill={hex} fillOpacity={0.35} />
@@ -70,26 +72,32 @@ function Motif({ slug, hex }: { slug: string; hex: string }) {
 export function HoodieArt({
   design,
   version = "a",
+  colour,
   className = "",
 }: {
   design: Design;
   version?: VersionKey;
+  /** Garment colour name; defaults to the design's first colour. */
+  colour?: string;
   className?: string;
 }) {
   const v = design.versions.find((x) => x.key === version) ?? design.versions[0];
-  const light = design.colour.name === "Off-white";
+  const garment = findColour(design, colour);
+  const light = isLightHex(garment.hex);
   const outline = light ? "#0e0e0e" : "#6e6e76";
+  // Dark garments are drawn a touch lighter than black so they read on dark panels.
+  const body = light ? garment.hex : garment.hex.toLowerCase() === "#0e0e0e" ? "#17171a" : garment.hex;
 
   return (
     <svg
       viewBox="0 0 200 210"
       role="img"
-      aria-label={`${design.name}, ${v.label}, ${design.colour.name.toLowerCase()} hoodie. Illustration; product photo to follow.`}
+      aria-label={`${design.name}${design.hasVersions ? `, ${v.label}` : ""}, ${garment.name.toLowerCase()} hoodie. Illustration; product photo to follow.`}
       className={className}
     >
       <g transform={version === "b" ? "translate(200 0) scale(-1 1)" : undefined}>
-        <path d={BODY} fill={light ? design.colour.hex : "#17171a"} stroke={outline} strokeWidth={3} strokeLinejoin="round" />
-        <path d={HOOD} fill={light ? design.colour.hex : "#17171a"} stroke={outline} strokeWidth={3} strokeLinejoin="round" />
+        <path d={BODY} fill={body} stroke={outline} strokeWidth={3} strokeLinejoin="round" />
+        <path d={HOOD} fill={body} stroke={outline} strokeWidth={3} strokeLinejoin="round" />
         <path d={HOOD_INNER} fill={light ? "#d8cfbe" : "#1c1c1f"} stroke={outline} strokeWidth={2.5} />
         {design.garmentType === "zipper" ? (
           <path d="M100 66 L100 202" stroke={outline} strokeWidth={2.5} />

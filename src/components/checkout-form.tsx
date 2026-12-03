@@ -9,6 +9,7 @@ import { Pending } from "@/components/pending";
 import { Button } from "@/components/ui";
 import { INDIAN_STATES, validateCheckout, type CheckoutDetails, type FieldErrors } from "@/lib/address";
 import { lineKey } from "@/lib/bag";
+import { variantLabel } from "@/lib/design-helpers";
 import { formatPrice } from "@/lib/format";
 
 /**
@@ -107,12 +108,12 @@ export function CheckoutForm() {
           {lines.map((l) => (
             <li key={lineKey(l)} className="flex items-center gap-3">
               <span className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-ink">
-                <ProductVisual design={l.design} version={l.version} sizes="48px" artClassName="w-10" />
+                <ProductVisual design={l.design} version={l.version} colour={l.colour} sizes="48px" artClassName="w-10" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold">{l.design.name}</span>
                 <span className="font-mono text-[11px] text-muted uppercase">
-                  {l.design.versions.find((v) => v.key === l.version)!.label} · {l.size} · ×{l.qty}
+                  {variantLabel(l.design, l.colour, l.version, l.size)} · ×{l.qty}
                 </span>
               </span>
               <span className="font-mono text-sm font-bold">{l.unitPrice === null ? "—" : formatPrice(l.unitPrice * l.qty)}</span>

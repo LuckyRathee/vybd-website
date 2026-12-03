@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useBag } from "@/components/bag-provider";
 import { ProductVisual } from "@/components/product-visual";
 import { lineKey, MAX_QTY_PER_LINE } from "@/lib/bag";
+import { variantLabel } from "@/lib/design-helpers";
 import { formatPrice } from "@/lib/format";
 
 /** The list of bag lines with quantity steppers; shared by the drawer and the bag page. */
@@ -14,7 +15,6 @@ export function BagLines({ onNavigate }: { onNavigate?: () => void }) {
     <ul className="space-y-3">
       {lines.map((l) => {
         const key = lineKey(l);
-        const version = l.design.versions.find((v) => v.key === l.version)!;
         return (
           <li key={key} className="flex gap-3 rounded-2xl border-[3px] border-ink bg-white p-2.5 shadow-hard-sm">
             <Link
@@ -22,7 +22,7 @@ export function BagLines({ onNavigate }: { onNavigate?: () => void }) {
               onClick={onNavigate}
               className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-ink"
             >
-              <ProductVisual design={l.design} version={l.version} sizes="80px" artClassName="w-16" />
+              <ProductVisual design={l.design} version={l.version} colour={l.colour} sizes="80px" artClassName="w-16" />
             </Link>
             <div className="flex min-w-0 flex-1 flex-col justify-between">
               <div className="flex items-start justify-between gap-2">
@@ -31,7 +31,7 @@ export function BagLines({ onNavigate }: { onNavigate?: () => void }) {
                     {l.design.name}
                   </Link>
                   <p className="mt-1 font-mono text-[11px] text-muted uppercase">
-                    {version.label} · Size {l.size} · {l.design.colour.name}
+                    {variantLabel(l.design, l.colour, l.version, l.size)}
                   </p>
                 </div>
                 <p className="font-mono text-sm font-bold whitespace-nowrap">
@@ -78,13 +78,27 @@ export function BagLines({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 export function BagSummary() {
-  const { subtotal, count } = useBag();
+  const { subtotal, count, pairs, pairDiscount, total } = useBag();
   return (
     <dl className="space-y-2 font-mono text-sm">
       <div className="flex justify-between">
         <dt className="uppercase">Subtotal ({count})</dt>
-        <dd className="font-bold">{formatPrice(subtotal)}</dd>
+        <dd className={pairDiscount > 0 ? "" : "font-bold"}>{formatPrice(subtotal)}</dd>
       </div>
+      {pairDiscount > 0 && (
+        <>
+          <div className="flex justify-between text-red">
+            <dt className="uppercase">
+              Pair price ({pairs} {pairs === 1 ? "pair" : "pairs"})
+            </dt>
+            <dd className="font-bold">−{formatPrice(pairDiscount)}</dd>
+          </div>
+          <div className="flex justify-between border-t-[2px] border-ink/20 pt-2">
+            <dt className="uppercase">Total</dt>
+            <dd className="font-bold">{formatPrice(total)}</dd>
+          </div>
+        </>
+      )}
       <div className="flex justify-between">
         <dt className="uppercase">Shipping</dt>
         <dd className="text-muted">Set at checkout</dd>
