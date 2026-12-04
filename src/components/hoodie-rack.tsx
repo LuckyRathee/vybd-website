@@ -34,6 +34,15 @@ export function HoodieRack({ items }: { items: RackItem[] }) {
   const last = useRef<{ x: number; t: number } | null>(null);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pointerType = useRef<string>("mouse");
+  // Phones have less room below the rail, so the front hoodie grows a little less there.
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const sync = () => setWide(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   useEffect(
     () => () => {
@@ -86,6 +95,7 @@ export function HoodieRack({ items }: { items: RackItem[] }) {
           {current ? (
             <motion.div
               key={current.key}
+              className="max-w-full min-w-0"
               initial={reduce ? false : { opacity: 0, y: 10, rotate: -3, scale: 0.92 }}
               animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
               exit={
@@ -102,11 +112,13 @@ export function HoodieRack({ items }: { items: RackItem[] }) {
             >
               <Link
                 href={productHref(current)}
-                className="inline-flex items-center gap-3 rounded-full border-[3px] border-ink bg-white py-1.5 pr-2 pl-4 shadow-hard-sm"
+                className="inline-flex max-w-full items-center gap-2 rounded-full border-[3px] border-ink bg-white py-1.5 pr-2 pl-4 shadow-hard-sm md:gap-3"
               >
-                <span className="font-display text-xl leading-none uppercase">{current.label}</span>
-                <span className="font-mono text-sm font-bold">{formatPrice(current.design.price)}</span>
-                <span className="rounded-full bg-red px-3 py-1 text-xs font-bold text-white uppercase">View →</span>
+                <span className="truncate font-display text-lg leading-none uppercase md:text-xl">{current.label}</span>
+                <span className="shrink-0 font-mono text-sm font-bold">{formatPrice(current.design.price)}</span>
+                <span className="shrink-0 rounded-full bg-red px-3 py-1 text-xs font-bold whitespace-nowrap text-white uppercase">
+                  View →
+                </span>
               </Link>
             </motion.div>
           ) : (
@@ -124,7 +136,7 @@ export function HoodieRack({ items }: { items: RackItem[] }) {
         </AnimatePresence>
       </div>
 
-      <div className="-mx-4 overflow-x-auto px-4 pb-32 md:mx-0 md:overflow-visible md:px-0 md:pb-36">
+      <div className="-mx-4 overflow-x-auto px-4 pb-14 md:mx-0 md:overflow-visible md:px-0 md:pb-36">
         <div
           ref={trackRef}
           onPointerMove={onPointerMove}
@@ -186,8 +198,8 @@ export function HoodieRack({ items }: { items: RackItem[] }) {
                       }}
                       animate={{
                         x: push,
-                        y: isActive ? 34 : 0,
-                        scale: isActive ? 1.5 : active === null ? 1 : 0.94,
+                        y: isActive ? (wide ? 34 : 16) : 0,
+                        scale: isActive ? (wide ? 1.5 : 1.28) : active === null ? 1 : 0.94,
                         rotate: lean + (isActive ? kick * 0.35 : kick),
                       }}
                       transition={reduce ? { duration: 0 } : { x: MOVE, y: MOVE, scale: MOVE, rotate: SWING }}

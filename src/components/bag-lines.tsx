@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useBag } from "@/components/bag-provider";
-import { ProductVisual } from "@/components/product-visual";
+import { findPhoto, ProductVisual } from "@/components/product-visual";
 import { lineKey, MAX_QTY_PER_LINE } from "@/lib/bag";
-import { variantLabel } from "@/lib/design-helpers";
+import { stageTone, variantLabel } from "@/lib/design-helpers";
 import { formatPrice } from "@/lib/format";
 
 /** The list of bag lines with quantity steppers; shared by the drawer and the bag page. */
@@ -20,14 +20,18 @@ export function BagLines({ onNavigate }: { onNavigate?: () => void }) {
             <Link
               href={`/product/${l.slug}`}
               onClick={onNavigate}
-              className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-ink"
+              className={`relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl ${thumbBg(l)}`}
             >
               <ProductVisual design={l.design} version={l.version} colour={l.colour} sizes="80px" artClassName="w-16" />
             </Link>
             <div className="flex min-w-0 flex-1 flex-col justify-between">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <Link href={`/product/${l.slug}`} onClick={onNavigate} className="block truncate font-display text-xl leading-none uppercase">
+                  <Link
+                    href={`/product/${l.slug}`}
+                    onClick={onNavigate}
+                    className="block truncate font-display text-xl leading-none uppercase"
+                  >
                     {l.design.name}
                   </Link>
                   <p className="mt-1 font-mono text-[11px] text-muted uppercase">
@@ -39,11 +43,15 @@ export function BagLines({ onNavigate }: { onNavigate?: () => void }) {
                 </p>
               </div>
               <div className="mt-2 flex items-center justify-between">
-                <div className="flex items-center rounded-lg border-[2.5px] border-ink" role="group" aria-label={`Quantity of ${l.design.name}`}>
+                <div
+                  className="flex items-center rounded-lg border-[2.5px] border-ink"
+                  role="group"
+                  aria-label={`Quantity of ${l.design.name}`}
+                >
                   <button
                     type="button"
                     onClick={() => (l.qty > 1 ? setQty(key, l.qty - 1) : remove(key))}
-                    className="flex size-8 items-center justify-center font-bold hover:bg-ink hover:text-paper"
+                    className="flex size-10 items-center justify-center font-bold hover:bg-ink hover:text-paper"
                     aria-label="One fewer"
                   >
                     −
@@ -55,7 +63,7 @@ export function BagLines({ onNavigate }: { onNavigate?: () => void }) {
                     type="button"
                     disabled={l.qty >= MAX_QTY_PER_LINE}
                     onClick={() => setQty(key, l.qty + 1)}
-                    className="flex size-8 items-center justify-center font-bold hover:bg-ink hover:text-paper disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-ink"
+                    className="flex size-10 items-center justify-center font-bold hover:bg-ink hover:text-paper disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-ink"
                     aria-label="One more"
                   >
                     +
@@ -64,7 +72,7 @@ export function BagLines({ onNavigate }: { onNavigate?: () => void }) {
                 <button
                   type="button"
                   onClick={() => remove(key)}
-                  className="font-mono text-[11px] font-bold uppercase underline underline-offset-2 hover:text-red"
+                  className="-my-3 py-3 font-mono text-[11px] font-bold uppercase underline underline-offset-2 hover:text-red"
                 >
                   Remove
                 </button>
@@ -122,4 +130,10 @@ export function EmptyBag({ onNavigate }: { onNavigate?: () => void }) {
       </Link>
     </div>
   );
+}
+
+/** Light backing behind photos of dark hoodies so they don't vanish into the thumbnail. */
+function thumbBg(l: { design: Parameters<typeof findPhoto>[0]; version: "a" | "b"; colour: string }) {
+  const photo = !!findPhoto(l.design, "front", l.version, l.colour);
+  return stageTone(l.design, l.colour, photo) === "light" ? "bg-[#e6dfd1]" : "bg-ink";
 }

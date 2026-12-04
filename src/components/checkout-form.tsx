@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { BagSummary, EmptyBag } from "@/components/bag-lines";
 import { useBag } from "@/components/bag-provider";
-import { ProductVisual } from "@/components/product-visual";
+import { findPhoto, ProductVisual } from "@/components/product-visual";
 import { Pending } from "@/components/pending";
 import { Button } from "@/components/ui";
 import { INDIAN_STATES, validateCheckout, type CheckoutDetails, type FieldErrors } from "@/lib/address";
 import { lineKey } from "@/lib/bag";
-import { variantLabel } from "@/lib/design-helpers";
+import { stageTone, variantLabel } from "@/lib/design-helpers";
 import { formatPrice } from "@/lib/format";
 
 /**
@@ -20,7 +20,16 @@ import { formatPrice } from "@/lib/format";
  */
 const PAYMENTS_READY = false;
 
-const empty: CheckoutDetails = { name: "", phone: "", email: "", line1: "", line2: "", city: "", state: "", pincode: "" };
+const empty: CheckoutDetails = {
+  name: "",
+  phone: "",
+  email: "",
+  line1: "",
+  line2: "",
+  city: "",
+  state: "",
+  pincode: "",
+};
 
 export function CheckoutForm() {
   const { lines, subtotal } = useBag();
@@ -65,10 +74,23 @@ export function CheckoutForm() {
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Mobile number" hint="For delivery updates" error={errors.phone}>
-              <input type="tel" inputMode="numeric" autoComplete="tel-national" value={details.phone} onChange={set("phone")} {...a(errors.phone)} />
+              <input
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                value={details.phone}
+                onChange={set("phone")}
+                {...a(errors.phone)}
+              />
             </Field>
             <Field label="Email" error={errors.email}>
-              <input type="email" autoComplete="email" value={details.email} onChange={set("email")} {...a(errors.email)} />
+              <input
+                type="email"
+                autoComplete="email"
+                value={details.email}
+                onChange={set("email")}
+                {...a(errors.email)}
+              />
             </Field>
           </div>
         </fieldset>
@@ -94,7 +116,14 @@ export function CheckoutForm() {
               </select>
             </Field>
             <Field label="PIN code" error={errors.pincode}>
-              <input inputMode="numeric" autoComplete="postal-code" maxLength={6} value={details.pincode} onChange={set("pincode")} {...a(errors.pincode)} />
+              <input
+                inputMode="numeric"
+                autoComplete="postal-code"
+                maxLength={6}
+                value={details.pincode}
+                onChange={set("pincode")}
+                {...a(errors.pincode)}
+              />
             </Field>
           </div>
         </fieldset>
@@ -107,8 +136,16 @@ export function CheckoutForm() {
         <ul className="space-y-3">
           {lines.map((l) => (
             <li key={lineKey(l)} className="flex items-center gap-3">
-              <span className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-ink">
-                <ProductVisual design={l.design} version={l.version} colour={l.colour} sizes="48px" artClassName="w-10" />
+              <span
+                className={`relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg ${thumbBg(l)}`}
+              >
+                <ProductVisual
+                  design={l.design}
+                  version={l.version}
+                  colour={l.colour}
+                  sizes="48px"
+                  artClassName="w-10"
+                />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold">{l.design.name}</span>
@@ -116,7 +153,9 @@ export function CheckoutForm() {
                   {variantLabel(l.design, l.colour, l.version, l.size)} · ×{l.qty}
                 </span>
               </span>
-              <span className="font-mono text-sm font-bold">{l.unitPrice === null ? "—" : formatPrice(l.unitPrice * l.qty)}</span>
+              <span className="font-mono text-sm font-bold">
+                {l.unitPrice === null ? "—" : formatPrice(l.unitPrice * l.qty)}
+              </span>
             </li>
           ))}
         </ul>
@@ -128,13 +167,18 @@ export function CheckoutForm() {
         <Button type="submit" className="w-full">
           {valid ? "Details look good ✓" : "Check details"}
         </Button>
-        <Button type="button" disabled={!PAYMENTS_READY || !valid || subtotal === null} className="w-full" variant="dark">
+        <Button
+          type="button"
+          disabled={!PAYMENTS_READY || !valid || subtotal === null}
+          className="w-full"
+          variant="dark"
+        >
           Pay with Razorpay →
         </Button>
         {!PAYMENTS_READY && (
           <Pending>
-            Payments switch on once the Razorpay test keys and the order database are connected. Nothing on this page is sent
-            anywhere yet.
+            Payments switch on once the Razorpay test keys and the order database are connected. Nothing on this page is
+            sent anywhere yet.
           </Pending>
         )}
         <p className="text-center font-mono text-[11px] text-muted uppercase">UPI · Cards · Netbanking · Wallets</p>
@@ -155,7 +199,17 @@ function a(error?: string) {
   return { className: inputClass, "aria-invalid": error ? true : undefined } as const;
 }
 
-function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: ReactNode }) {
+function Field({
+  label,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  error?: string;
+  children: ReactNode;
+}) {
   return (
     <label className="block">
       <span className="flex items-baseline justify-between gap-2">
@@ -170,4 +224,10 @@ function Field({ label, hint, error, children }: { label: string; hint?: string;
       )}
     </label>
   );
+}
+
+/** Light backing behind photos of dark hoodies so they don't vanish into the thumbnail. */
+function thumbBg(l: { design: Parameters<typeof findPhoto>[0]; version: "a" | "b"; colour: string }) {
+  const photo = !!findPhoto(l.design, "front", l.version, l.colour);
+  return stageTone(l.design, l.colour, photo) === "light" ? "bg-[#e6dfd1]" : "bg-ink";
 }

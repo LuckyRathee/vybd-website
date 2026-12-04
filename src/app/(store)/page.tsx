@@ -87,7 +87,7 @@ export default async function HomePage() {
       </section>
 
       {/* Two tickers crossing in opposite directions */}
-      <div className="relative mt-16 overflow-x-clip py-12">
+      <div className="relative mt-4 overflow-x-clip py-12 md:mt-16">
         <Ticker
           tone="red"
           reverse
@@ -110,7 +110,7 @@ export default async function HomePage() {
           </SectionTitle>
           <Link
             href="/shop"
-            className="font-mono text-sm font-bold uppercase underline decoration-red decoration-2 underline-offset-4"
+            className="-my-3 py-3 font-mono text-sm font-bold uppercase underline decoration-red decoration-2 underline-offset-4"
           >
             Shop all →
           </Link>

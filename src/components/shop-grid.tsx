@@ -38,7 +38,7 @@ export function ShopGrid({
               key={f.href}
               href={f.href}
               aria-current={on ? "page" : undefined}
-              className={`rounded-full border-[2.5px] border-ink px-4 py-1.5 font-mono text-xs font-bold uppercase ${on ? "bg-ink text-paper" : "bg-white hover:bg-ink hover:text-paper"}`}
+              className={`inline-flex min-h-11 items-center rounded-full border-[2.5px] border-ink px-4 font-mono text-xs font-bold uppercase ${on ? "bg-ink text-paper" : "bg-white hover:bg-ink hover:text-paper"}`}
             >
               {f.label}
             </Link>
