@@ -145,6 +145,108 @@
   }
 }
 
+/* ---------- Motion ---------- */
+
+/* Hero intro: plays once on load, staggered with --d */
+@keyframes intro-rise {
+  from { opacity: 0; transform: translateY(45%) skewY(4deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes intro-swing {
+  0% { opacity: 0; transform: translateY(30%) rotate(-16deg) scale(0.8); }
+  60% { opacity: 1; transform: rotate(5deg) scale(1.04); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes intro-pop {
+  0% { transform: scale(0); }
+  65% { transform: scale(1.5); }
+  100% { transform: scale(1); }
+}
+@keyframes intro-stamp {
+  0% { opacity: 0; transform: scale(1.9) rotate(-10deg); }
+  55% { opacity: 1; transform: scale(0.93) rotate(1deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes intro-up {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+.intro-rise,
+.intro-swing,
+.intro-pop,
+.intro-stamp,
+.intro-up {
+  display: inline-block;
+  animation-duration: 900ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-fill-mode: both;
+  animation-delay: var(--d, 0ms);
+}
+.intro-rise { animation-name: intro-rise; }
+.intro-swing { animation-name: intro-swing; animation-duration: 1100ms; transform-origin: 0% 100%; }
+.intro-pop { animation-name: intro-pop; animation-duration: 600ms; }
+.intro-stamp { animation-name: intro-stamp; animation-duration: 700ms; }
+.intro-up { animation-name: intro-up; animation-duration: 700ms; }
+
+/* Hanging garments drift a little, like air moving through a shop */
+@keyframes sway {
+  0%, 100% { transform: rotate(-0.7deg); }
+  50% { transform: rotate(0.7deg); }
+}
+.idle-sway {
+  transform-origin: 50% 0%;
+  animation: sway 5.5s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -0.9s);
+}
+
+/* Stickers jolt when poked */
+@keyframes wiggle {
+  0%, 100% { transform: none; }
+  25% { transform: rotate(-7deg) scale(1.06); }
+  55% { transform: rotate(5deg) scale(1.04); }
+  80% { transform: rotate(-2deg); }
+}
+.wiggle:hover {
+  animation: wiggle 500ms ease;
+}
+
+@keyframes ticker-rev {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+
+/* Scroll-linked pieces (where the browser supports scroll timelines) */
+@keyframes slide-from-l {
+  from { transform: translateX(-35%); opacity: 0.2; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes slide-from-r {
+  from { transform: translateX(35%); opacity: 0.2; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.scroll-progress {
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+@supports (animation-timeline: view()) {
+  .slide-l,
+  .slide-r {
+    display: inline-block;
+    animation: slide-from-l linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 45%;
+  }
+  .slide-r { animation-name: slide-from-r; }
+  .scroll-progress {
+    animation: grow-x linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

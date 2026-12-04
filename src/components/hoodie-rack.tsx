@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -10,9 +10,16 @@ import { formatPrice } from "@/lib/format";
 import type { RackItem } from "@/lib/rack";
 
 // Soft, unhurried springs: the hoodie glides forward and settles without bouncing.
-const MOVE = { type: "spring", stiffness: 120, damping: 22, mass: 1.15 } as const;
+const MOVE = {
+  type: "spring",
+  stiffness: 120,
+  damping: 22,
+  mass: 1.15,
+} as const;
 // The sway stays a gentle pendulum rather than a wobble.
 const SWING = { type: "spring", stiffness: 60, damping: 9, mass: 1 } as const;
+// Hung on the rail: drops from above and swings to rest.
+const HANG = { type: "spring", stiffness: 70, damping: 8, mass: 1 } as const;
 
 /**
  * A clothing rack: hoodies hang on a rail. The one under the cursor (or tapped,
@@ -28,9 +35,12 @@ export function HoodieRack({ items }: { items: RackItem[] }) {
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pointerType = useRef<string>("mouse");
 
-  useEffect(() => () => {
-    if (settle.current) clearTimeout(settle.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (settle.current) clearTimeout(settle.current);
+    },
+    [],
+  );
 
   const indexAt = useCallback(
     (clientX: number) => {
@@ -72,21 +82,46 @@ export function HoodieRack({ items }: { items: RackItem[] }) {
     <div className="relative">
       {/* What is in front right now, above the rail */}
       <div className="mb-3 flex min-h-11 items-center" aria-live="polite">
-        {current ? (
-          <Link
-            href={productHref(current)}
-            className="inline-flex items-center gap-3 rounded-full border-[3px] border-ink bg-white py-1.5 pr-2 pl-4 shadow-hard-sm"
-          >
-            <span className="font-display text-xl leading-none uppercase">{current.label}</span>
-            <span className="font-mono text-sm font-bold">{formatPrice(current.design.price)}</span>
-            <span className="rounded-full bg-red px-3 py-1 text-xs font-bold text-white uppercase">View →</span>
-          </Link>
-        ) : (
-          <p className="font-mono text-xs text-muted uppercase">
-            <span className="hidden md:inline">↓ Run your cursor along the rack</span>
-            <span className="md:hidden">Swipe the rack · tap a hoodie</span>
-          </p>
-        )}
+        <AnimatePresence mode="popLayout" initial={false}>
+          {current ? (
+            <motion.div
+              key={current.key}
+              initial={reduce ? false : { opacity: 0, y: 10, rotate: -3, scale: 0.92 }}
+              animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
+              exit={
+                reduce
+                  ? undefined
+                  : {
+                      opacity: 0,
+                      y: -8,
+                      scale: 0.96,
+                      transition: { duration: 0.15 },
+                    }
+              }
+              transition={{ type: "spring", stiffness: 260, damping: 20 }}
+            >
+              <Link
+                href={productHref(current)}
+                className="inline-flex items-center gap-3 rounded-full border-[3px] border-ink bg-white py-1.5 pr-2 pl-4 shadow-hard-sm"
+              >
+                <span className="font-display text-xl leading-none uppercase">{current.label}</span>
+                <span className="font-mono text-sm font-bold">{formatPrice(current.design.price)}</span>
+                <span className="rounded-full bg-red px-3 py-1 text-xs font-bold text-white uppercase">View →</span>
+              </Link>
+            </motion.div>
+          ) : (
+            <motion.p
+              key="hint"
+              initial={reduce ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={reduce ? undefined : { opacity: 0, transition: { duration: 0.1 } }}
+              className="font-mono text-xs text-muted uppercase"
+            >
+              <span className="hidden md:inline">↓ Run your cursor along the rack</span>
+              <span className="md:hidden">Swipe the rack · tap a hoodie</span>
+            </motion.p>
+          )}
+        </AnimatePresence>
       </div>
 
       <div className="-mx-4 overflow-x-auto px-4 pb-32 md:mx-0 md:overflow-visible md:px-0 md:pb-36">
@@ -103,7 +138,10 @@ export function HoodieRack({ items }: { items: RackItem[] }) {
           role="list"
         >
           {/* Rail */}
-          <div aria-hidden className="absolute inset-x-0 top-6 h-[7px] rounded-full border-[2px] border-ink bg-charcoal shadow-hard-sm" />
+          <div
+            aria-hidden
+            className="absolute inset-x-0 top-6 h-[7px] rounded-full border-[2px] border-ink bg-charcoal shadow-hard-sm"
+          />
           <div aria-hidden className="absolute top-0 left-0 h-9 w-[7px] rounded-sm bg-ink" />
           <div aria-hidden className="absolute top-0 right-0 h-9 w-[7px] rounded-sm bg-ink" />
 
@@ -128,59 +166,82 @@ export function HoodieRack({ items }: { items: RackItem[] }) {
                   zIndex: isActive ? 50 : 20 - dist,
                 }}
               >
+                {/* Drops onto the rail when the rack scrolls into view, one after another */}
                 <motion.div
-                  // Grow toward the middle of the rack: end hoodies scale inward, never off-screen.
-                  style={{ transformOrigin: `${((i + 0.5) / items.length) * 100}% 0%` }}
-                  animate={{
-                    x: push,
-                    y: isActive ? 34 : 0,
-                    scale: isActive ? 1.5 : active === null ? 1 : 0.94,
-                    rotate: lean + (isActive ? kick * 0.35 : kick),
+                  className="origin-top"
+                  initial={reduce ? false : { y: -120, opacity: 0, rotate: i % 2 ? 9 : -9 }}
+                  whileInView={{ y: 0, opacity: 1, rotate: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{
+                    y: { ...HANG, delay: 0.25 + i * 0.08 },
+                    rotate: { ...HANG, delay: 0.25 + i * 0.08 },
+                    opacity: { duration: 0.25, delay: 0.25 + i * 0.08 },
                   }}
-                  transition={
-                    reduce
-                      ? { duration: 0 }
-                      : { x: MOVE, y: MOVE, scale: MOVE, rotate: SWING }
-                  }
                 >
-                  <Link
-                    href={href}
-                    aria-label={`${item.label}, ${formatPrice(item.design.price)}`}
-                    onFocus={() => setActive(i)}
-                    onBlur={() => setActive((a) => (a === i ? null : a))}
-                    onPointerDown={(e) => (pointerType.current = e.pointerType)}
-                    onClick={(e) => {
-                      // On touch, the first tap pulls the hoodie forward; the second opens it.
-                      if (pointerType.current !== "mouse" && active !== i) {
-                        e.preventDefault();
-                        setActive(i);
-                      }
-                    }}
-                    className="block outline-none focus-visible:[&_.hanger]:stroke-red"
-                  >
-                    {cutout ? (
-                      // A real cut-out brings its own hanger: hang it straight from the rail.
-                      <div className="relative -mt-2.5 -ml-[7%] aspect-[3/4] w-[114%]">
-                        <FloorShadow />
-                        <Image src={cutout.url} alt="" fill sizes="(min-width: 768px) 320px, 180px" className="object-contain object-top" />
-                      </div>
-                    ) : (
-                      <>
-                        <Hanger />
-                        <div className="relative -mt-1 aspect-[5/6] w-full">
-                          <FloorShadow />
-                          <HoodieArt design={item.design} version={item.version} colour={item.colour} className="h-full w-full" />
-                        </div>
-                      </>
-                    )}
-                  </Link>
+                  <div className="idle-sway" style={{ "--i": i } as React.CSSProperties}>
+                    <motion.div
+                      // Grow toward the middle of the rack: end hoodies scale inward, never off-screen.
+                      style={{
+                        transformOrigin: `${((i + 0.5) / items.length) * 100}% 0%`,
+                      }}
+                      animate={{
+                        x: push,
+                        y: isActive ? 34 : 0,
+                        scale: isActive ? 1.5 : active === null ? 1 : 0.94,
+                        rotate: lean + (isActive ? kick * 0.35 : kick),
+                      }}
+                      transition={reduce ? { duration: 0 } : { x: MOVE, y: MOVE, scale: MOVE, rotate: SWING }}
+                    >
+                      <Link
+                        href={href}
+                        aria-label={`${item.label}, ${formatPrice(item.design.price)}`}
+                        onFocus={() => setActive(i)}
+                        onBlur={() => setActive((a) => (a === i ? null : a))}
+                        onPointerDown={(e) => (pointerType.current = e.pointerType)}
+                        onClick={(e) => {
+                          // On touch, the first tap pulls the hoodie forward; the second opens it.
+                          if (pointerType.current !== "mouse" && active !== i) {
+                            e.preventDefault();
+                            setActive(i);
+                          }
+                        }}
+                        className="block outline-none focus-visible:[&_.hanger]:stroke-red"
+                      >
+                        {cutout ? (
+                          // A real cut-out brings its own hanger: hang it straight from the rail.
+                          <div className="relative -mt-2.5 -ml-[7%] aspect-[3/4] w-[114%]">
+                            <FloorShadow />
+                            <Image
+                              src={cutout.url}
+                              alt=""
+                              fill
+                              sizes="(min-width: 768px) 320px, 180px"
+                              className="object-contain object-top"
+                            />
+                          </div>
+                        ) : (
+                          <>
+                            <Hanger />
+                            <div className="relative -mt-1 aspect-[5/6] w-full">
+                              <FloorShadow />
+                              <HoodieArt
+                                design={item.design}
+                                version={item.version}
+                                colour={item.colour}
+                                className="h-full w-full"
+                              />
+                            </div>
+                          </>
+                        )}
+                      </Link>
+                    </motion.div>
+                  </div>
                 </motion.div>
               </div>
             );
           })}
         </div>
       </div>
-
     </div>
   );
 }
@@ -200,7 +261,9 @@ function FloorShadow() {
     <span
       aria-hidden
       className="absolute inset-x-[12%] -bottom-3 h-6 rounded-[50%]"
-      style={{ background: "radial-gradient(closest-side, rgba(14,14,14,0.22), transparent)" }}
+      style={{
+        background: "radial-gradient(closest-side, rgba(14,14,14,0.22), transparent)",
+      }}
     />
   );
 }
@@ -216,7 +279,14 @@ function Hanger() {
         strokeWidth="3"
         strokeLinecap="round"
       />
-      <path className="hanger" d="M50 14 L6 31 L94 31 Z" fill="none" stroke="#0e0e0e" strokeWidth="3.5" strokeLinejoin="round" />
+      <path
+        className="hanger"
+        d="M50 14 L6 31 L94 31 Z"
+        fill="none"
+        stroke="#0e0e0e"
+        strokeWidth="3.5"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

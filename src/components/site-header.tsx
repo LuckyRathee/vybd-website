@@ -22,7 +22,7 @@ export function Logo({ className = "" }: { className?: string }) {
 export async function SiteHeader() {
   const { announcement } = await getSiteSettings();
   return (
-    <header className="sticky top-0 z-30">
+    <header className="sticky top-0 z-[65]">
       <div className="flex h-8 items-center justify-center bg-ink px-4 text-[11px] font-bold tracking-[0.12em] text-paper uppercase">
         {announcement} <span className="mx-2 text-red">✦</span> Winter hoodies
       </div>

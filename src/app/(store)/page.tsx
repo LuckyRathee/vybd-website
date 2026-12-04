@@ -13,6 +13,8 @@ import { rackItems } from "@/lib/rack";
 import { formatPrice, garmentTypeLabel } from "@/lib/format";
 
 const accent = (hex: string) => ({ "--accent": hex }) as CSSProperties;
+/** Stagger delay for the hero intro. */
+const d = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
 export default async function HomePage() {
   const designs = await getDesigns();
@@ -24,29 +26,45 @@ export default async function HomePage() {
       <section className="relative mx-auto max-w-6xl overflow-x-clip px-4 pt-6 md:px-6 md:pt-12">
         <div className="grid gap-6 md:grid-cols-[1.25fr_1fr] md:items-end md:gap-12">
           <div>
-            <Chip>Drop 01 · Winter</Chip>
+            <span className="intro-up" style={d(0)}>
+              <Chip>Drop 01 · Winter</Chip>
+            </span>
             <h1 className="mix mt-4 font-display text-[clamp(56px,15vw,120px)] leading-[0.86] tracking-[0.005em] uppercase">
-              Heavy<em>weight</em>
+              <span className="intro-rise" style={d(80)}>
+                Heavy
+              </span>
+              <em className="intro-swing" style={d(420)}>
+                weight
+              </em>
               <br />
-              hoodies<span className="text-red">.</span>
+              <span className="intro-rise" style={d(220)}>
+                hoodies
+              </span>
+              <span className="intro-pop text-red" style={d(760)}>
+                .
+              </span>
             </h1>
           </div>
           <div className="md:pb-3">
             <div className="flex items-center gap-3">
-              <span className="inline-block -rotate-2 border-[3px] border-ink bg-red px-3 pt-1 pb-0.5 font-display text-[clamp(34px,8vw,52px)] leading-none text-white shadow-[4px_4px_0_var(--color-ink)]">
-                350 GSM
+              <span className="intro-stamp" style={d(560)}>
+                <span className="wiggle inline-block -rotate-2 border-[3px] border-ink bg-red px-3 pt-1 pb-0.5 font-display text-[clamp(34px,8vw,52px)] leading-none text-white shadow-[4px_4px_0_var(--color-ink)]">
+                  350 GSM
+                </span>
               </span>
-              <Scribble rotate={-8} tone="violet" className="text-[19px] md:text-2xl">
-                feel the
-                <br />
-                weight
-              </Scribble>
+              <span className="intro-up" style={d(900)}>
+                <Scribble rotate={-8} tone="violet" className="text-[19px] md:text-2xl">
+                  feel the
+                  <br />
+                  weight
+                </Scribble>
+              </span>
             </div>
-            <p className="mt-5 max-w-md text-[17px] leading-snug font-medium">
+            <p style={d(650)} className="intro-up mt-5 max-w-md text-[17px] leading-snug font-medium">
               Relaxed oversized fit. Large illustrated artwork.{" "}
               <em className="font-serif text-[1.2em] leading-none text-red">Built for cold days.</em>
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div style={d(780)} className="intro-up mt-6 flex flex-wrap gap-3">
               <ButtonLink href="/shop">Shop hoodies →</ButtonLink>
               <ButtonLink href="/shop/zipper" variant="secondary">
                 Zip styles
@@ -61,17 +79,26 @@ export default async function HomePage() {
               text="350 GSM • HEAVYWEIGHT • DROP 01 • "
               center="01"
               size={96}
-              className="absolute top-0 right-0 z-[60] hidden md:block"
+              className="wiggle absolute top-0 right-0 z-[60] hidden md:block"
             />
             <HoodieRack items={rack} />
           </div>
         )}
       </section>
 
-      <Ticker
-        className="mt-16 -rotate-1"
-        items={["350 GSM", "heavy on purpose", "Relaxed oversized", "drop 01", "Sizes S to XXL", "zip & pullover"]}
-      />
+      {/* Two tickers crossing in opposite directions */}
+      <div className="relative mt-16 overflow-x-clip py-12">
+        <Ticker
+          tone="red"
+          reverse
+          className="absolute inset-x-[-3%] top-1/2 -translate-y-1/2 rotate-[3.5deg]"
+          items={["Pair it up", "two versions", "₹4,499 the pair", "made to match", "one each", "side by side"]}
+        />
+        <Ticker
+          className="relative -rotate-2"
+          items={["350 GSM", "heavy on purpose", "Relaxed oversized", "drop 01", "Sizes S to XXL", "zip & pullover"]}
+        />
+      </div>
 
       {/* Designs */}
       <section className="mx-auto max-w-6xl px-4 pt-16 md:px-6" aria-labelledby="designs-title">
@@ -81,7 +108,10 @@ export default async function HomePage() {
               The <em>drop</em>
             </span>
           </SectionTitle>
-          <Link href="/shop" className="font-mono text-sm font-bold uppercase underline decoration-red decoration-2 underline-offset-4">
+          <Link
+            href="/shop"
+            className="font-mono text-sm font-bold uppercase underline decoration-red decoration-2 underline-offset-4"
+          >
             Shop all →
           </Link>
         </div>
@@ -128,7 +158,9 @@ export default async function HomePage() {
                     <p className="font-mono text-[11px] font-bold tracking-[0.08em] text-muted uppercase">
                       No. 0{i + 1} · {d.colours.map((c) => c.name).join(" / ")} · 350 GSM
                     </p>
-                    <h3 className="mt-1.5 font-display text-[44px] leading-[0.88] uppercase md:text-[68px]">{d.name}</h3>
+                    <h3 className="mt-1.5 font-display text-[44px] leading-[0.88] uppercase md:text-[68px]">
+                      {d.name}
+                    </h3>
                   </div>
 
                   {d.hasVersions ? (
@@ -146,16 +178,25 @@ export default async function HomePage() {
                   ) : d.colours.length > 1 ? (
                     <div className="flex items-center gap-1.5" aria-label={`${d.colours.length} colours`}>
                       {d.colours.map((c) => (
-                        <span key={c.name} title={c.name} className="size-6 rounded-full border-[2.5px] border-ink" style={{ background: c.hex }} />
+                        <span
+                          key={c.name}
+                          title={c.name}
+                          className="size-6 rounded-full border-[2.5px] border-ink"
+                          style={{ background: c.hex }}
+                        />
                       ))}
-                      <span className="ml-1 font-mono text-[11px] text-muted uppercase">{d.colours.length} colours</span>
+                      <span className="ml-1 font-mono text-[11px] text-muted uppercase">
+                        {d.colours.length} colours
+                      </span>
                     </div>
                   ) : null}
 
                   <div className="flex items-center justify-between gap-4 border-t-[2.5px] border-dashed border-ink/25 pt-4">
                     <p className="font-mono text-sm font-bold">
                       {formatPrice(d.price)}
-                      {pairPrice(d) !== null && <span className="ml-2 text-red">· pair {formatPrice(pairPrice(d))}</span>}
+                      {pairPrice(d) !== null && (
+                        <span className="ml-2 text-red">· pair {formatPrice(pairPrice(d))}</span>
+                      )}
                     </p>
                     <span className="inline-flex min-h-11 items-center rounded-[12px] border-[3px] border-ink bg-red px-4 text-sm font-bold tracking-wide whitespace-nowrap text-white uppercase shadow-hard-sm transition-transform group-hover:translate-x-1">
                       View →
@@ -169,19 +210,31 @@ export default async function HomePage() {
       </section>
 
       {/* Statement band */}
-      <section className="relative mt-24 overflow-hidden border-y-[3px] border-ink bg-red text-paper" aria-label="Built heavy">
+      <section
+        className="relative mt-24 overflow-hidden border-y-[3px] border-ink bg-red text-paper"
+        aria-label="Built heavy"
+      >
         <div className="halftone pointer-events-none absolute inset-0 opacity-70" aria-hidden />
         <div className="relative mx-auto flex max-w-6xl flex-col gap-6 px-4 py-16 md:flex-row md:items-center md:justify-between md:px-6 md:py-24">
-          <h2 className="mix reveal font-display text-[clamp(64px,19vw,184px)] leading-[0.82] uppercase" style={accent("#0e0e0e")}>
-            No thin
+          <h2
+            className="mix reveal font-display text-[clamp(64px,19vw,184px)] leading-[0.82] uppercase"
+            style={accent("#0e0e0e")}
+          >
+            <span className="slide-l">No thin</span>
             <br />
-            <em>stuff.</em>
+            <em className="slide-r">stuff.</em>
           </h2>
           <div className="reveal flex flex-col items-start gap-5 md:items-end">
             <p className="max-w-xs text-lg leading-snug font-medium md:text-right">
               350 GSM, cut relaxed and oversized. You feel it the moment you pick it up.
             </p>
-            <SpinBadge text="HEAVY ON PURPOSE • 350 GSM • " center="✦" size={112} tone="ink" className="relative" />
+            <SpinBadge
+              text="HEAVY ON PURPOSE • 350 GSM • "
+              center="✦"
+              size={112}
+              tone="ink"
+              className="wiggle relative"
+            />
           </div>
         </div>
       </section>
@@ -199,8 +252,8 @@ export default async function HomePage() {
           </Scribble>
         </div>
         <p className="mt-3 max-w-xl text-[15px] leading-relaxed font-medium">
-          Every VYBD hoodie starts from the same heavyweight base, cut relaxed and oversized, with the artwork printed or
-          embroidered to suit the design.
+          Every VYBD hoodie starts from the same heavyweight base, cut relaxed and oversized, with the artwork printed
+          or embroidered to suit the design.
         </p>
         <div className="reveal mt-6">
           <SpecTiles />
@@ -216,16 +269,34 @@ export default async function HomePage() {
         </SectionTitle>
         <ul className="mt-6 grid gap-4 md:grid-cols-3">
           {[
-            { n: "01", title: "Artwork", text: "Large illustrations across the chest and sleeves.", tone: "bg-red" },
-            { n: "02", title: "Matching pieces", text: "Some designs come in two versions whose artwork lines up side by side.", tone: "bg-violet" },
-            { n: "03", title: "Connector", text: "A detachable connector at the elbow.", tone: "bg-blue" },
+            {
+              n: "01",
+              title: "Artwork",
+              text: "Large illustrations across the chest and sleeves.",
+              tone: "bg-red",
+            },
+            {
+              n: "02",
+              title: "Matching pieces",
+              text: "Some designs come in two versions whose artwork lines up side by side.",
+              tone: "bg-violet",
+            },
+            {
+              n: "03",
+              title: "Connector",
+              text: "A detachable connector at the elbow.",
+              tone: "bg-blue",
+            },
           ].map((item, i) => (
             <li
               key={item.title}
               style={{ transform: `rotate(${[-1, 0.8, -0.6][i]}deg)` }}
               className="reveal tilt relative overflow-hidden rounded-2xl border-[3px] border-ink bg-white p-5 shadow-hard-sm"
             >
-              <span aria-hidden className={`absolute top-0 right-0 h-full w-2.5 border-l-[3px] border-ink ${item.tone}`} />
+              <span
+                aria-hidden
+                className={`absolute top-0 right-0 h-full w-2.5 border-l-[3px] border-ink ${item.tone}`}
+              />
               <p className="font-mono text-xs font-bold text-red">{item.n}</p>
               <p className="mt-1 font-display text-3xl uppercase">{item.title}</p>
               <p className="mt-1.5 pr-3 text-sm leading-relaxed">{item.text}</p>

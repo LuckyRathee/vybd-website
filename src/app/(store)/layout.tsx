@@ -15,6 +15,8 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       >
         Skip to content
       </a>
+      {/* Reading progress along the top edge */}
+      <div aria-hidden className="scroll-progress pointer-events-none fixed inset-x-0 top-0 z-[70] h-1 bg-red" />
       <SiteHeader />
       <main id="main" className="flex-1">
         {children}
