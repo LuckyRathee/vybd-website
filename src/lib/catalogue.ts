@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
+import { parsePalette } from "@/lib/palette";
 import { artworkColours, defaultArtwork } from "@/data/art";
 import { designs as seedDesigns } from "@/data/designs";
 import { db } from "@/lib/supabase/admin";
@@ -36,6 +37,7 @@ type DesignRow = {
     url: string;
     alt: string;
     sort_order: number;
+    palette?: unknown;
   }[];
 };
 
@@ -85,12 +87,13 @@ export function toDesign(row: DesignRow): Design {
         url: i.url,
         alt: i.alt,
         sortOrder: i.sort_order,
+        palette: parsePalette(i.palette),
       })),
   };
 }
 
 export const DESIGN_SELECT =
-  "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, has_versions, price, status, sort_order, design_colours(id, name, hex, sort_order), variants(colour_id, version, size, stock, reserved), design_images(id, slot, version, colour_id, url, alt, sort_order)";
+  "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, has_versions, price, status, sort_order, design_colours(id, name, hex, sort_order), variants(colour_id, version, size, stock, reserved), design_images(id, slot, version, colour_id, url, alt, sort_order, palette)";
 
 async function liveDesigns(): Promise<Design[]> {
   "use cache";
@@ -101,7 +104,10 @@ async function liveDesigns(): Promise<Design[]> {
     return seedDesigns.filter((d) => d.status === "live").sort((a, b) => a.sortOrder - b.sortOrder);
   }
 
-  const { data, error } = await db().from("designs").select(DESIGN_SELECT).eq("status", "live").order("sort_order");
+  const load = (select: string) => db().from("designs").select(select).eq("status", "live").order("sort_order");
+  let { data, error } = await load(DESIGN_SELECT);
+  // Before the palette migration has run, load the shop without photo colours.
+  if (error && /palette/.test(error.message)) ({ data, error } = await load(DESIGN_SELECT.replace(", palette)", ")")));
   if (error) throw new Error(`Could not load the catalogue: ${error.message}`);
   return (data as unknown as DesignRow[]).map(toDesign);
 }

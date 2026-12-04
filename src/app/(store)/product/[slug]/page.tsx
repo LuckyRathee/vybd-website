@@ -70,60 +70,61 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
   });
 
   return (
-    <div className="mx-auto max-w-6xl px-4 md:px-6 md:pt-10">
+    <>
       <ProductBuy design={design} />
-
-      <section className="pt-10 md:pt-16" aria-labelledby="build-title">
-        <SectionTitle>
-          <span id="build-title">
-            Built <em>heavy</em>
-          </span>
-        </SectionTitle>
-        <div className="mt-5">
-          <SpecTiles design={design} />
-        </div>
-      </section>
-
-      {closeUps.length > 0 && (
-        <section className="pt-12" aria-labelledby="details-title">
-          <SectionTitle style={{ "--accent": "#6a3be0" } as CSSProperties}>
-            <span id="details-title">
-              Up <em>close</em>
-            </span>
-          </SectionTitle>
-          <ul className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
-            {closeUps.map(({ slot, label, photo }) => (
-              <li key={slot}>
-                <div className="relative aspect-square overflow-hidden rounded-2xl border-[3px] border-ink bg-charcoal shadow-hard-sm">
-                  <Image
-                    src={photo.url}
-                    alt={photo.alt}
-                    fill
-                    sizes="(min-width: 768px) 300px, 45vw"
-                    className="object-cover"
-                  />
-                </div>
-                <p className="mt-2 font-mono text-xs font-bold uppercase">{label}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {others.length > 0 && (
-        <section className="pt-14" aria-labelledby="more-title">
+      <div className="mx-auto max-w-6xl px-4 md:px-6">
+        <section className="pt-10 md:pt-16" aria-labelledby="build-title">
           <SectionTitle>
-            <span id="more-title">
-              More <em>heavy</em> stuff
+            <span id="build-title">
+              Built <em>heavy</em>
             </span>
           </SectionTitle>
-          <div className="mt-6 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-            {others.map((d, i) => (
-              <ProductCard key={d.slug} design={d} tilt={i % 2 ? 0.8 : -0.8} />
-            ))}
+          <div className="mt-5">
+            <SpecTiles design={design} />
           </div>
         </section>
-      )}
-    </div>
+
+        {closeUps.length > 0 && (
+          <section className="pt-12" aria-labelledby="details-title">
+            <SectionTitle style={{ "--accent": "#6a3be0" } as CSSProperties}>
+              <span id="details-title">
+                Up <em>close</em>
+              </span>
+            </SectionTitle>
+            <ul className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
+              {closeUps.map(({ slot, label, photo }) => (
+                <li key={slot}>
+                  <div className="relative aspect-square overflow-hidden rounded-2xl border-[3px] border-ink bg-charcoal shadow-hard-sm">
+                    <Image
+                      src={photo.url}
+                      alt={photo.alt}
+                      fill
+                      sizes="(min-width: 768px) 300px, 45vw"
+                      className="object-cover"
+                    />
+                  </div>
+                  <p className="mt-2 font-mono text-xs font-bold uppercase">{label}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {others.length > 0 && (
+          <section className="pt-14" aria-labelledby="more-title">
+            <SectionTitle>
+              <span id="more-title">
+                More <em>heavy</em> stuff
+              </span>
+            </SectionTitle>
+            <div className="mt-6 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+              {others.map((d, i) => (
+                <ProductCard key={d.slug} design={d} tilt={i % 2 ? 0.8 : -0.8} />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </>
   );
 }

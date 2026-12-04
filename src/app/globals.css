@@ -145,6 +145,81 @@
   }
 }
 
+/* ---------- Product themes ---------- */
+
+/* Theme colours are registered so they animate when a page switches version. */
+@property --t-bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #141013;
+}
+@property --t-glow1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #c4161c;
+}
+@property --t-glow2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #6a3be0;
+}
+@property --t-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ff6b6f;
+}
+.themed {
+  background-color: var(--t-bg);
+  color: var(--color-paper);
+  transition:
+    --t-bg 900ms ease,
+    --t-glow1 900ms ease,
+    --t-glow2 900ms ease,
+    --t-accent 900ms ease;
+}
+
+/* Frosted glass panels over a themed background */
+.glass {
+  /* Tinted with the page background so text stays readable over bright glows */
+  background: color-mix(in srgb, var(--t-bg) 42%, rgb(255 255 255 / 0.07));
+  border: 1.5px solid rgb(255 255 255 / 0.22);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow:
+    0 30px 80px rgb(0 0 0 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: color-mix(in srgb, var(--t-bg) 82%, white 8%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: color-mix(in srgb, var(--t-bg) 82%, white 8%);
+  }
+}
+
+/* Soft colour lights drifting behind the product */
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(6%, -4%) scale(1.08);
+  }
+}
+.glow-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(110px);
+  opacity: 0.55;
+  animation: drift 16s ease-in-out infinite;
+}
+
 /* ---------- Motion ---------- */
 
 /* Hero intro: plays once on load, staggered with --d */

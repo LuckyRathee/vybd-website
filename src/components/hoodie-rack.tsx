@@ -26,9 +26,17 @@ const HANG = { type: "spring", stiffness: 70, damping: 8, mass: 1 } as const;
  * or focused) swings forward and grows; its neighbours push aside; quick cursor
  * moves make the whole rack sway. Click or tap again to open the product.
  */
-export function HoodieRack({ items }: { items: RackItem[] }) {
+export function HoodieRack({
+  items,
+  onActiveChange,
+}: {
+  items: RackItem[];
+  /** Told which hanger is in front (or null), e.g. to recolour the hero around it. */
+  onActiveChange?: (index: number | null) => void;
+}) {
   const reduce = useReducedMotion();
   const [active, setActive] = useState<number | null>(null);
+  useEffect(() => onActiveChange?.(active), [active, onActiveChange]);
   const [kick, setKick] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
   const last = useRef<{ x: number; t: number } | null>(null);
@@ -112,7 +120,7 @@ export function HoodieRack({ items }: { items: RackItem[] }) {
             >
               <Link
                 href={productHref(current)}
-                className="inline-flex max-w-full items-center gap-2 rounded-full border-[3px] border-ink bg-white py-1.5 pr-2 pl-4 shadow-hard-sm md:gap-3"
+                className="inline-flex max-w-full items-center gap-2 rounded-full border-[3px] border-ink bg-white text-ink py-1.5 pr-2 pl-4 shadow-hard-sm md:gap-3"
               >
                 <span className="truncate font-display text-lg leading-none uppercase md:text-xl">{current.label}</span>
                 <span className="shrink-0 font-mono text-sm font-bold">{formatPrice(current.design.price)}</span>
@@ -127,7 +135,7 @@ export function HoodieRack({ items }: { items: RackItem[] }) {
               initial={reduce ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={reduce ? undefined : { opacity: 0, transition: { duration: 0.1 } }}
-              className="font-mono text-xs text-muted uppercase"
+              className="font-mono text-xs uppercase opacity-70"
             >
               <span className="hidden md:inline">↓ Run your cursor along the rack</span>
               <span className="md:hidden">Swipe the rack · tap a hoodie</span>

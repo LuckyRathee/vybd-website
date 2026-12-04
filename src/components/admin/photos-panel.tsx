@@ -3,9 +3,18 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { deleteImage, moveImage, updateImageAlt, uploadImage, type ActionState } from "@/app/admin/actions";
+import {
+  deleteImage,
+  moveImage,
+  resetImagePalette,
+  setImagePalette,
+  updateImageAlt,
+  uploadImage,
+  type ActionState,
+} from "@/app/admin/actions";
 import { Field, inputClass, Notice, Panel } from "@/components/admin/ui";
 import { Button } from "@/components/ui";
+import { parsePalette, themeFrom } from "@/lib/palette";
 
 export type EditorImage = {
   id: string;
@@ -15,6 +24,7 @@ export type EditorImage = {
   url: string;
   alt: string;
   sort_order: number;
+  palette?: unknown;
 };
 
 const SLOT_INFO: { slot: string; label: string; hint: string; perVersion: boolean }[] = [
@@ -53,7 +63,8 @@ export function PhotosPanel({
     <Panel title="Photos">
       <p className="-mt-2 mb-5 text-sm text-muted">
         JPG, PNG or WebP, up to 5 MB each. Square or 4:5 photos look best.
-        {colours.length > 1 && " Pick a colour when uploading, or leave it on All colours for shots that fit every colour."}
+        {colours.length > 1 &&
+          " Pick a colour when uploading, or leave it on All colours for shots that fit every colour."}
       </p>
       <div className="space-y-6">
         {SLOT_INFO.map((info) => {
@@ -78,7 +89,12 @@ export function PhotosPanel({
               ) : (
                 <div className="mt-3">
                   <PhotoList images={inSlot} all={sorted} colourName={colourName} />
-                  <UploadForm designId={designId} slot={info.slot} version={info.perVersion ? "a" : null} colours={colours} />
+                  <UploadForm
+                    designId={designId}
+                    slot={info.slot}
+                    version={info.perVersion ? "a" : null}
+                    colours={colours}
+                  />
                 </div>
               )}
             </section>
@@ -114,7 +130,17 @@ function PhotoList({
   );
 }
 
-function PhotoCard({ img, colour, isFirst, isLast }: { img: EditorImage; colour: string | null; isFirst: boolean; isLast: boolean }) {
+function PhotoCard({
+  img,
+  colour,
+  isFirst,
+  isLast,
+}: {
+  img: EditorImage;
+  colour: string | null;
+  isFirst: boolean;
+  isLast: boolean;
+}) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [alt, setAlt] = useState(img.alt);
@@ -147,10 +173,18 @@ function PhotoCard({ img, colour, isFirst, isLast }: { img: EditorImage; colour:
         />
         <div className="flex items-center justify-between gap-1">
           <span className="flex gap-1">
-            <IconButton label="Move earlier" disabled={busy || isFirst} onClick={() => run(() => moveImage(img.id, "up"))}>
+            <IconButton
+              label="Move earlier"
+              disabled={busy || isFirst}
+              onClick={() => run(() => moveImage(img.id, "up"))}
+            >
               ↑
             </IconButton>
-            <IconButton label="Move later" disabled={busy || isLast} onClick={() => run(() => moveImage(img.id, "down"))}>
+            <IconButton
+              label="Move later"
+              disabled={busy || isLast}
+              onClick={() => run(() => moveImage(img.id, "down"))}
+            >
               ↓
             </IconButton>
           </span>
@@ -165,13 +199,113 @@ function PhotoCard({ img, colour, isFirst, isLast }: { img: EditorImage; colour:
             Delete
           </button>
         </div>
+        {(img.slot === "front" || img.slot === "cutout") && <PageColours img={img} busy={busy} run={run} />}
         {msg.error && <p className="text-xs font-bold text-red">{msg.error}</p>}
       </div>
     </li>
   );
 }
 
-function IconButton({ label, children, ...props }: { label: string; children: React.ReactNode } & React.ComponentProps<"button">) {
+/**
+ * The product page colours read from this photo, with a small preview of the
+ * themed page. Staff can pick the two colours by hand or go back to automatic.
+ */
+function PageColours({
+  img,
+  busy,
+  run,
+}: {
+  img: EditorImage;
+  busy: boolean;
+  run: (fn: () => Promise<ActionState>) => void;
+}) {
+  const palette = parsePalette(img.palette);
+  const [editing, setEditing] = useState(false);
+  const [g1, setG1] = useState(palette?.glow[0] ?? "#c4161c");
+  const [g2, setG2] = useState(palette?.glow[1] ?? "#6a3be0");
+  const t = themeFrom(editing ? { base: "#0e0e0e", glow: [g1, g2], accent: g1 } : palette);
+
+  return (
+    <div className="rounded-lg border-[2px] border-ink/20 p-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono text-[10px] font-bold uppercase">
+          Page colours{palette?.manual ? " · set by hand" : palette ? " · automatic" : " · not read yet"}
+        </span>
+        {!editing && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setEditing(true)}
+            className="font-mono text-[10px] font-bold uppercase underline underline-offset-2 disabled:opacity-40"
+          >
+            Adjust
+          </button>
+        )}
+      </div>
+      {/* Mini preview of the themed product page */}
+      <div
+        className="relative mt-1.5 h-12 overflow-hidden rounded-md"
+        style={{
+          background: `radial-gradient(60% 120% at 20% 30%, ${t.glow1}aa, transparent 70%), radial-gradient(60% 120% at 85% 80%, ${t.glow2}99, transparent 70%), ${t.bg}`,
+        }}
+        aria-label="Preview of the product page colours"
+        role="img"
+      >
+        <span className="absolute bottom-1 left-2 font-display text-sm text-paper uppercase">Preview</span>
+        <span className="absolute right-2 bottom-1 font-mono text-[10px] font-bold" style={{ color: t.accent }}>
+          ₹ accent
+        </span>
+      </div>
+      {editing && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-1 font-mono text-[10px] font-bold uppercase">
+            <input type="color" value={g1} onChange={(e) => setG1(e.target.value)} className="size-8 cursor-pointer" />
+            Main
+          </label>
+          <label className="flex items-center gap-1 font-mono text-[10px] font-bold uppercase">
+            <input type="color" value={g2} onChange={(e) => setG2(e.target.value)} className="size-8 cursor-pointer" />
+            Second
+          </label>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setEditing(false);
+              run(() => setImagePalette(img.id, g1, g2));
+            }}
+            className="rounded-md border-[2px] border-ink bg-ink px-2 py-1 font-mono text-[10px] font-bold text-paper uppercase disabled:opacity-40"
+          >
+            Save
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setEditing(false);
+              run(() => resetImagePalette(img.id));
+            }}
+            className="rounded-md border-[2px] border-ink px-2 py-1 font-mono text-[10px] font-bold uppercase disabled:opacity-40"
+          >
+            Automatic
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditing(false)}
+            className="font-mono text-[10px] font-bold uppercase underline underline-offset-2"
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function IconButton({
+  label,
+  children,
+  ...props
+}: { label: string; children: React.ReactNode } & React.ComponentProps<"button">) {
   return (
     <button
       type="button"
@@ -216,9 +350,12 @@ function UploadForm({
     }
   }, [state, router]);
 
-  useEffect(() => () => {
-    if (preview) URL.revokeObjectURL(preview);
-  }, [preview]);
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
 
   return (
     <form ref={formRef} action={action} className="space-y-2 rounded-xl border-[2px] border-dashed border-ink/40 p-3">
@@ -254,7 +391,11 @@ function UploadForm({
       </div>
       {fe.file && <p className="text-xs font-bold text-red">{fe.file}</p>}
       <Field label="Description" hint="For screen readers and search" error={fe.alt}>
-        <input name="alt" placeholder="e.g. Black hoodie with a red phoenix, front" className={`${inputClass} h-10 text-sm`} />
+        <input
+          name="alt"
+          placeholder="e.g. Black hoodie with a red phoenix, front"
+          className={`${inputClass} h-10 text-sm`}
+        />
       </Field>
       {(fe.slot || fe.version) && <p className="text-xs font-bold text-red">{fe.slot ?? fe.version}</p>}
       {state.error && <Notice tone="error">{state.error}</Notice>}

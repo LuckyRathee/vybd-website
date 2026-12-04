@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Scribble, SpinBadge } from "@/components/funky";
-import { HoodieRack } from "@/components/hoodie-rack";
+import { ThemedHero } from "@/components/themed-hero";
+import { blendThemes, heroThemes, themeFor } from "@/lib/design-theme";
 import { findPhoto, ProductVisual } from "@/components/product-visual";
 import { SpecTiles } from "@/components/spec-tiles";
 import { Stage } from "@/components/stage";
@@ -19,17 +20,34 @@ const d = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 export default async function HomePage() {
   const designs = await getDesigns();
   const rack = rackItems(designs);
+  const lights = heroThemes(designs);
 
   return (
     <>
-      {/* Hero: headline, then the rack */}
-      <section className="relative mx-auto max-w-6xl overflow-x-clip px-4 pt-6 md:px-6 md:pt-12">
+      {/* Hero: headline, then the rack, in the colours of the whole line-up */}
+      <ThemedHero
+        mixed={blendThemes(lights)}
+        lights={lights}
+        rack={rack}
+        rackThemes={rack.map((r) => themeFor(r.design, r.version, r.colour))}
+        badge={
+          <SpinBadge
+            text="350 GSM • HEAVYWEIGHT • DROP 01 • "
+            center="01"
+            size={96}
+            className="wiggle absolute top-0 right-0 z-[60] hidden md:block"
+          />
+        }
+      >
         <div className="grid gap-6 md:grid-cols-[1.25fr_1fr] md:items-end md:gap-12">
           <div>
-            <span className="intro-up" style={d(0)}>
+            <span className="intro-up text-ink" style={d(0)}>
               <Chip>Drop 01 · Winter</Chip>
             </span>
-            <h1 className="mix mt-4 font-display text-[clamp(56px,15vw,120px)] leading-[0.86] tracking-[0.005em] uppercase">
+            <h1
+              className="mix mt-4 font-display text-[clamp(56px,15vw,120px)] leading-[0.86] tracking-[0.005em] uppercase"
+              style={{ "--accent": "var(--t-accent)" } as CSSProperties}
+            >
               <span className="intro-rise" style={d(80)}>
                 Heavy
               </span>
@@ -53,7 +71,7 @@ export default async function HomePage() {
                 </span>
               </span>
               <span className="intro-up" style={d(900)}>
-                <Scribble rotate={-8} tone="violet" className="text-[19px] md:text-2xl">
+                <Scribble rotate={-8} tone="paper" className="text-[19px] md:text-2xl">
                   feel the
                   <br />
                   weight
@@ -62,7 +80,7 @@ export default async function HomePage() {
             </div>
             <p style={d(650)} className="intro-up mt-5 max-w-md text-[17px] leading-snug font-medium">
               Relaxed oversized fit. Large illustrated artwork.{" "}
-              <em className="font-serif text-[1.2em] leading-none text-red">Built for cold days.</em>
+              <em className="font-serif text-[1.2em] leading-none text-[var(--t-accent)]">Built for cold days.</em>
             </p>
             <div style={d(780)} className="intro-up mt-6 flex flex-wrap gap-3">
               <ButtonLink href="/shop">Shop hoodies →</ButtonLink>
@@ -72,19 +90,7 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
-
-        {rack.length > 0 && (
-          <div className="relative mt-10 md:mt-14">
-            <SpinBadge
-              text="350 GSM • HEAVYWEIGHT • DROP 01 • "
-              center="01"
-              size={96}
-              className="wiggle absolute top-0 right-0 z-[60] hidden md:block"
-            />
-            <HoodieRack items={rack} />
-          </div>
-        )}
-      </section>
+      </ThemedHero>
 
       {/* Two tickers crossing in opposite directions */}
       <div className="relative mt-4 overflow-x-clip py-12 md:mt-16">

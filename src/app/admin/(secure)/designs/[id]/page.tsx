@@ -7,7 +7,6 @@ import { Notice, PageHeader } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin/auth";
 import { db } from "@/lib/supabase/admin";
 
-
 /** Admin pages wait for a per-request access check; they are not expected to render instantly. */
 export const instant = false;
 
@@ -31,15 +30,15 @@ async function Editor({
   const isNew = (await searchParams).new === "1";
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
-  const { data } = await db()
-    .from("designs")
-    .select(
-      "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, has_versions, price, status, sort_order, design_colours(id, name, hex, sort_order), variants(id, sku, colour_id, version, size, stock, reserved), design_images(id, slot, version, colour_id, url, alt, sort_order)",
-    )
-    .eq("id", id)
-    .maybeSingle();
+  const select =
+    "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, has_versions, price, status, sort_order, design_colours(id, name, hex, sort_order), variants(id, sku, colour_id, version, size, stock, reserved), design_images(id, slot, version, colour_id, url, alt, sort_order, palette)";
+  const load = (cols: string) => db().from("designs").select(cols).eq("id", id).maybeSingle();
+  const first = await load(select);
+  // Before the palette migration has run, open the editor without photo colours.
+  const { data } =
+    first.error && /palette/.test(first.error.message) ? await load(select.replace(", palette)", ")")) : first;
   if (!data) notFound();
-  const design = data as EditorDesign;
+  const design = data as unknown as EditorDesign;
 
   return (
     <div className="space-y-6">
@@ -51,7 +50,10 @@ async function Editor({
         sub={`/${design.slug}`}
         actions={
           design.status === "live" ? (
-            <Link href={`/product/${design.slug}`} className="font-mono text-xs font-bold uppercase underline underline-offset-2">
+            <Link
+              href={`/product/${design.slug}`}
+              className="font-mono text-xs font-bold uppercase underline underline-offset-2"
+            >
               View on shop →
             </Link>
           ) : null
@@ -59,8 +61,8 @@ async function Editor({
       />
       {isNew && (
         <Notice>
-          Design created as a draft. Next: set the price, create stock rows, add a front photo for each version, then put it
-          live.
+          Design created as a draft. Next: set the price, create stock rows, add a front photo for each version, then
+          put it live.
         </Notice>
       )}
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">

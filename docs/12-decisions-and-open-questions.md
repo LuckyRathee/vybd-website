@@ -27,6 +27,7 @@ The single place where the state of every decision is recorded. Update this file
 | D19 | Starting stock: 10 per size for every version and colour | 2026-12-03 |
 | D20 | Home page hero is a clothing rack: hover or tap pulls a hoodie forward; uses transparent rack cut-out photos, drawings until uploaded | 2026-12-03 |
 | D21 | Prices: ₹2,499 per hoodie; ₹4,499 for Version A + Version B of the same design bought together | 2026-12-03 |
+| D22 | Each product page takes its colours from its own photos (frosted-glass look); the home hero mixes every design's colours. Colours are read automatically when a front or cut-out photo is uploaded and can be adjusted in the admin | 2026-12-04 |
 
 ## Proposed (working assumptions, not yet confirmed)
 
@@ -70,6 +71,7 @@ The single place where the state of every decision is recorded. Update this file
 
 | Date | Change |
 |---|---|
+| 2026-12-04 | Per-product themes added (D22): colours read from product photos, themed product pages that change with the version, a hero that mixes every design and follows the rack, and colour controls on admin photos. Needs migration `20261204000000_image_palettes.sql`. |
 | 2026-12-03 | Launch line-up set by the owner: exactly five pair designs live (Phoenix Rise, Floral Twin, Butterfly, VYBD Varsity, Graffiti Play), ₹2,499 per hoodie and ₹4,499 for Version A + B together. VYBD Varsity and Graffiti Play (Cream / Black) became pairs; Graffiti's pink and separate cream colour were removed. Heartlink and Lunar Butterfly stay offline. Hanger cut-outs double as main photos. |
 | 2026-12-03 | Butterfly pair (blue/violet) brought back as its own paired design, 10 per size. Rack cut-outs uploaded for Butterfly and Floral Twin. |
 | 2026-12-03 | Final product list applied: Lunar Butterfly replaces Butterfly (single), VYBD Varsity and Graffiti Play added (single; Graffiti in three colours), Heartlink set to maroon, 10 stock per size everywhere. Designs can now be single or paired and come in several colours. Clothing rack added to the home page. |
