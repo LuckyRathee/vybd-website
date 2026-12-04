@@ -11,7 +11,7 @@ import { getDesigns } from "@/lib/catalogue";
 import { stageTone } from "@/lib/design-helpers";
 import { pairPrice } from "@/lib/pricing";
 import { rackItems } from "@/lib/rack";
-import { formatPrice, garmentTypeLabel } from "@/lib/format";
+import { fitTitle, formatPrice, garmentTypeLabel } from "@/lib/format";
 
 const accent = (hex: string) => ({ "--accent": hex }) as CSSProperties;
 /** Stagger delay for the hero intro. */
@@ -134,7 +134,7 @@ export default async function HomePage() {
                 key={d.slug}
                 href={`/product/${d.slug}`}
                 style={{ transform: `rotate(${flip ? 0.5 : -0.5}deg)` }}
-                className="reveal tilt group grid overflow-hidden rounded-[22px] border-[3px] border-ink bg-white shadow-hard md:grid-cols-[1.25fr_1fr]"
+                className="reveal tilt group grid overflow-hidden rounded-[22px] border-[3px] border-ink bg-white shadow-hard md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"
               >
                 <Stage
                   glow={glow}
@@ -157,12 +157,15 @@ export default async function HomePage() {
                   </span>
                 </Stage>
 
-                <div className="relative flex flex-col justify-end gap-4 p-5 md:p-9">
-                  <div>
+                <div className="relative flex min-w-0 flex-col justify-end gap-4 p-5 md:p-9">
+                  <div className="@container">
                     <p className="font-mono text-[11px] font-bold tracking-[0.08em] text-muted uppercase">
                       No. 0{i + 1} · {d.colours.map((c) => c.name).join(" / ")} · 350 GSM
                     </p>
-                    <h3 className="mt-1.5 font-display text-[44px] leading-[0.88] uppercase md:text-[68px]">
+                    <h3
+                      className="mt-1.5 font-display leading-[0.9] tracking-[-0.01em] uppercase"
+                      style={{ fontSize: fitTitle(d.name, 68) }}
+                    >
                       {d.name}
                     </h3>
                   </div>

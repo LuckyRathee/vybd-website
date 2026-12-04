@@ -11,7 +11,7 @@ import { Button } from "@/components/ui";
 import { isAvailable } from "@/lib/design-helpers";
 import { themeFor } from "@/lib/design-theme";
 import { themeVars } from "@/lib/palette";
-import { formatPrice, garmentTypeLabel } from "@/lib/format";
+import { fitTitle, formatPrice, garmentTypeLabel } from "@/lib/format";
 import { pairPrice, pairSaving } from "@/lib/pricing";
 import { SIZES, type Design, type Size, type VersionKey } from "@/lib/types";
 
@@ -132,7 +132,6 @@ export function ProductBuy({ design }: { design: Design }) {
               alt=""
               fill
               sizes="40vw"
-              quality={40}
               className="object-contain opacity-45 blur-[38px] saturate-150"
             />
           </div>
@@ -140,7 +139,7 @@ export function ProductBuy({ design }: { design: Design }) {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgb(0_0_0/0.45))]" />
       </div>
 
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 pt-4 pb-10 md:grid-cols-[1.1fr_1fr] md:gap-10 md:px-6 md:pt-10 md:pb-16">
+      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 pt-4 pb-10 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-10 md:px-6 md:pt-10 md:pb-16">
         {/* Gallery */}
         <div className="md:sticky md:top-28 md:self-start">
           <div className="relative flex aspect-square items-center justify-center md:aspect-[4/5]">
@@ -189,15 +188,18 @@ export function ProductBuy({ design }: { design: Design }) {
         </div>
 
         {/* Buy area: a frosted glass panel */}
-        <div className="glass rounded-[28px] p-5 pb-28 md:self-start md:p-8 md:pb-8">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <h1 className="font-display text-[clamp(52px,14vw,88px)] leading-[0.88] tracking-[0.005em] uppercase">
-                {design.name}
-              </h1>
-              <p className="mt-2 font-mono text-xs text-paper/70 uppercase">{meta}</p>
+        <div className="glass min-w-0 rounded-[28px] p-5 pb-28 md:self-start md:p-8 md:pb-8">
+          <div className="@container">
+            <h1
+              className="font-display leading-[0.9] tracking-[-0.01em] uppercase"
+              style={{ fontSize: fitTitle(design.name, 84) }}
+            >
+              {design.name}
+            </h1>
+            <div className="mt-2 flex items-baseline justify-between gap-3">
+              <p className="font-mono text-xs text-paper/70 uppercase">{meta}</p>
+              <p className="font-mono text-base font-bold whitespace-nowrap md:text-lg">{formatPrice(design.price)}</p>
             </div>
-            <p className="font-mono text-base font-bold whitespace-nowrap md:text-lg">{formatPrice(design.price)}</p>
           </div>
 
           {design.colours.length > 1 && (
