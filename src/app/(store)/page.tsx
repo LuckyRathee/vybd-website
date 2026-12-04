@@ -27,7 +27,6 @@ export default async function HomePage() {
       {/* Hero: headline, then the rack, in the colours of the whole line-up */}
       <ThemedHero
         mixed={blendThemes(lights)}
-        lights={lights}
         rack={rack}
         rackThemes={rack.map((r) => themeFor(r.design, r.version, r.colour))}
         badge={

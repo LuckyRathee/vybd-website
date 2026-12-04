@@ -137,8 +137,7 @@ export function HoodieRack({
               exit={reduce ? undefined : { opacity: 0, transition: { duration: 0.1 } }}
               className="font-mono text-xs uppercase opacity-70"
             >
-              <span className="hidden md:inline">↓ Run your cursor along the rack</span>
-              <span className="md:hidden">Swipe the rack · tap a hoodie</span>
+              Our collection
             </motion.p>
           )}
         </AnimatePresence>
@@ -160,10 +159,16 @@ export function HoodieRack({
           {/* Rail */}
           <div
             aria-hidden
-            className="absolute inset-x-0 top-6 h-[7px] rounded-full border-[2px] border-ink bg-charcoal shadow-hard-sm"
+            className="absolute inset-x-0 top-6 h-[7px] rounded-full border-[2px] border-ink bg-[linear-gradient(180deg,#d9d4ca,#8b877f_55%,#4a4743)] shadow-hard-sm"
           />
-          <div aria-hidden className="absolute top-0 left-0 h-9 w-[7px] rounded-sm bg-ink" />
-          <div aria-hidden className="absolute top-0 right-0 h-9 w-[7px] rounded-sm bg-ink" />
+          <div
+            aria-hidden
+            className="absolute top-0 left-0 h-9 w-[7px] rounded-sm border-[1.5px] border-ink bg-[linear-gradient(90deg,#8b877f,#d9d4ca,#6b6862)]"
+          />
+          <div
+            aria-hidden
+            className="absolute top-0 right-0 h-9 w-[7px] rounded-sm border-[1.5px] border-ink bg-[linear-gradient(90deg,#8b877f,#d9d4ca,#6b6862)]"
+          />
 
           {items.map((item, i) => {
             const isActive = active === i;
