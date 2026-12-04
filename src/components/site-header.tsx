@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BagButton } from "@/components/bag-drawer";
+import { MobileMenu } from "@/components/mobile-menu";
 import { getSiteSettings } from "@/lib/catalogue";
 
 const nav = [
@@ -22,13 +23,13 @@ export function Logo({ className = "" }: { className?: string }) {
 export async function SiteHeader() {
   const { announcement } = await getSiteSettings();
   return (
-    <header className="sticky top-0 z-30">
+    <header className="sticky top-0 z-[65]">
       <div className="flex h-8 items-center justify-center bg-ink px-4 text-[11px] font-bold tracking-[0.12em] text-paper uppercase">
         {announcement} <span className="mx-2 text-red">✦</span> Winter hoodies
       </div>
       <div className="border-b-[3px] border-ink bg-paper">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-6">
-          <Link href="/" aria-label="VYBD home">
+          <Link href="/" aria-label="VYBD home" className="-my-2 py-2">
             <Logo />
           </Link>
 
@@ -45,28 +46,7 @@ export async function SiteHeader() {
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <details className="group relative md:hidden">
-              <summary
-                className="flex size-11 cursor-pointer list-none items-center justify-center rounded-[10px] border-[3px] border-ink bg-white shadow-hard-sm [&::-webkit-details-marker]:hidden"
-                aria-label="Menu"
-              >
-                <span className="relative block h-3.5 w-4 border-y-[2.5px] border-ink after:absolute after:inset-x-0 after:top-[3.5px] after:border-t-[2.5px] after:border-ink" />
-              </summary>
-              <nav
-                aria-label="Mobile"
-                className="absolute right-0 mt-3 w-52 rounded-2xl border-[3px] border-ink bg-white p-2 shadow-hard"
-              >
-                {nav.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="block rounded-lg px-3 py-3 font-bold uppercase hover:bg-ink hover:text-paper"
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-              </nav>
-            </details>
+            <MobileMenu items={nav} />
             <BagButton />
           </div>
         </div>

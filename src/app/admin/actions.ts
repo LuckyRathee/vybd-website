@@ -1,11 +1,13 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import sharp from "sharp";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/auth";
 import { CATALOGUE_TAG } from "@/lib/catalogue";
 import { db } from "@/lib/supabase/admin";
 import { sessionClient } from "@/lib/supabase/session";
+import { colourCode, GARMENT_COLOURS } from "@/lib/colours";
 import { SIZES } from "@/lib/types";
 
 /*
@@ -102,27 +104,41 @@ export async function updateDesign(id: string, _prev: ActionState, form: FormDat
   return { ok: "Saved." };
 }
 
-/** Creates the ten stock rows (2 versions x 5 sizes) for a design, at zero. */
+/** SKU for one hoodie. Colour is only part of it when a design comes in several colours. */
+function skuFor(slug: string, colour: string | null, version: string, size: string) {
+  return ["VYBD", slug.toUpperCase(), colour ? colourCode(colour) : null, version.toUpperCase(), size].filter(Boolean).join("-");
+}
+
+/**
+ * Creates any missing stock rows at zero: every colour x every size, for both
+ * versions on paired designs and Version A only on single hoodies.
+ */
 export async function createStockRows(id: string): Promise<ActionState> {
   await requireAdmin();
   const { data: design } = await db()
     .from("designs")
-    .select("slug, design_colours(id, sort_order)")
+    .select("slug, has_versions, design_colours(id, name, sort_order)")
     .eq("id", id)
     .maybeSingle();
   if (!design) return { error: "Design not found." };
-  const colours = (design.design_colours as { id: string; sort_order: number }[]).sort((a, b) => a.sort_order - b.sort_order);
+  const colours = (design.design_colours as { id: string; name: string; sort_order: number }[]).sort(
+    (a, b) => a.sort_order - b.sort_order,
+  );
   if (!colours[0]) return { error: "This design has no colour yet." };
+  const versions = design.has_versions ? (["a", "b"] as const) : (["a"] as const);
+  const multiColour = colours.length > 1;
 
-  const rows = (["a", "b"] as const).flatMap((version) =>
-    SIZES.map((size) => ({
-      design_id: id,
-      colour_id: colours[0].id,
-      version,
-      size,
-      sku: `VYBD-${design.slug.toUpperCase()}-${version.toUpperCase()}-${size}`,
-      stock: 0,
-    })),
+  const rows = colours.flatMap((c) =>
+    versions.flatMap((version) =>
+      SIZES.map((size) => ({
+        design_id: id,
+        colour_id: c.id,
+        version,
+        size,
+        sku: skuFor(design.slug, multiColour ? c.name : null, version, size),
+        stock: 0,
+      })),
+    ),
   );
   const { error } = await db().from("variants").upsert(rows, { onConflict: "design_id,colour_id,version,size", ignoreDuplicates: true });
   if (error) return { error: `Could not create stock rows: ${error.message}` };
@@ -172,7 +188,9 @@ export async function setDesignStatus(id: string, status: "draft" | "live" | "ar
   await requireAdmin();
   const { data: d } = await db()
     .from("designs")
-    .select("price, garment_type, variants(version), design_images(slot, version)")
+    .select(
+      "price, garment_type, has_versions, design_colours(id, name), variants(version, colour_id), design_images(slot, version, colour_id)",
+    )
     .eq("id", id)
     .maybeSingle();
   if (!d) return { error: "Design not found." };
@@ -181,12 +199,23 @@ export async function setDesignStatus(id: string, status: "draft" | "live" | "ar
     const missing: string[] = [];
     if (d.price === null) missing.push("a price");
     if (!d.garment_type) missing.push("a garment type");
-    const versions = new Set((d.variants as { version: string }[]).map((v) => v.version));
-    if (!versions.has("a") || !versions.has("b")) missing.push("stock rows for both versions");
-    const fronts = new Set(
-      (d.design_images as { slot: string; version: string | null }[]).filter((i) => i.slot === "front").map((i) => i.version),
+    const colours = d.design_colours as { id: string; name: string }[];
+    const needVersions = d.has_versions ? ["a", "b"] : ["a"];
+    const rows = new Set((d.variants as { version: string; colour_id: string }[]).map((v) => `${v.colour_id}:${v.version}`));
+    const fronts = (d.design_images as { slot: string; version: string | null; colour_id: string | null }[]).filter(
+      (i) => i.slot === "front",
     );
-    if (!fronts.has("a") || !fronts.has("b")) missing.push("a front photo for each version");
+    const noRows: string[] = [];
+    const noFront: string[] = [];
+    for (const c of colours) {
+      for (const v of needVersions) {
+        const label = [colours.length > 1 ? c.name : null, d.has_versions ? `Version ${v.toUpperCase()}` : null].filter(Boolean).join(" ");
+        if (!rows.has(`${c.id}:${v}`)) noRows.push(label || "this design");
+        if (!fronts.some((f) => f.version === v && (f.colour_id === c.id || f.colour_id === null))) noFront.push(label || "this design");
+      }
+    }
+    if (noRows.length) missing.push(`stock rows (${noRows.join(", ")})`);
+    if (noFront.length) missing.push(`a front photo (${noFront.join(", ")})`);
     if (missing.length) return { error: `Before going live this design needs ${missing.join(", ")}.` };
   }
 
@@ -239,7 +268,7 @@ export async function updateSettings(_prev: ActionState, form: FormData): Promis
 
 const BUCKET = "product-images";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const SLOTS = ["front", "back", "on_model", "detail", "connector", "side_by_side"] as const;
+const SLOTS = ["front", "back", "on_model", "detail", "connector", "side_by_side", "cutout"] as const;
 
 /** Identify the image type from the file's first bytes, not its name or claimed type. */
 function sniffImage(bytes: Uint8Array): { mime: string; ext: string } | null {
@@ -256,6 +285,18 @@ function sniffImage(bytes: Uint8Array): { mime: string; ext: string } | null {
   return null;
 }
 
+async function trimCutout(bytes: Uint8Array): Promise<Uint8Array> {
+  const { data, info } = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let i = 3; i < data.length; i += 4) if (data[i] < 40) data[i] = 0;
+  const cleaned = await sharp(data, { raw: info }).png().toBuffer();
+  const out = await sharp(cleaned)
+    .trim({ threshold: 1 })
+    .resize({ height: 1600, withoutEnlargement: true })
+    .webp({ quality: 88, alphaQuality: 100 })
+    .toBuffer();
+  return new Uint8Array(out);
+}
+
 function storagePathFromUrl(url: string): string | null {
   const marker = `/storage/v1/object/public/${BUCKET}/`;
   const i = url.indexOf(marker);
@@ -268,6 +309,7 @@ export async function uploadImage(designId: string, _prev: ActionState, form: Fo
   const file = form.get("file");
   const slot = String(form.get("slot") ?? "");
   const versionRaw = String(form.get("version") ?? "");
+  const colourRaw = String(form.get("colour") ?? "");
   const alt = String(form.get("alt") ?? "").trim();
 
   const fieldErrors: Record<string, string> = {};
@@ -275,19 +317,40 @@ export async function uploadImage(designId: string, _prev: ActionState, form: Fo
   else if (file.size > MAX_IMAGE_BYTES) fieldErrors.file = "Photo is over 5 MB. Export a smaller version and try again.";
   if (!(SLOTS as readonly string[]).includes(slot)) fieldErrors.slot = "Choose where this photo goes.";
   const version = versionRaw === "a" || versionRaw === "b" ? versionRaw : null;
-  if (slot === "front" && !version) fieldErrors.version = "Front photos need a version.";
+  if ((slot === "front" || slot === "cutout") && !version) fieldErrors.version = "This photo needs a version.";
   if (alt.length < 3 || alt.length > 200) fieldErrors.alt = "Describe the photo in a few words (3–200 characters).";
   if (Object.keys(fieldErrors).length) return { fieldErrors };
 
   const bytes = new Uint8Array(await (file as File).arrayBuffer());
   const kind = sniffImage(bytes);
   if (!kind) return { fieldErrors: { file: "Only JPG, PNG or WebP photos." } };
+  if (slot === "cutout" && kind.mime === "image/jpeg") {
+    return { fieldErrors: { file: "Rack cut-outs need a transparent background: upload a PNG or WebP." } };
+  }
 
-  const { data: design } = await db().from("designs").select("id").eq("id", designId).maybeSingle();
+  const { data: design } = await db().from("designs").select("id, design_colours(id, name)").eq("id", designId).maybeSingle();
   if (!design) return { error: "Design not found." };
+  // Empty means the photo applies to every colour.
+  const colourRow = colourRaw ? (design.design_colours as { id: string; name: string }[]).find((c) => c.id === colourRaw) : null;
+  if (colourRaw && !colourRow) return { fieldErrors: { colour: "Choose a colour of this design." } };
 
-  const path = `${designId}/${slot}-${version ?? "all"}-${crypto.randomUUID()}.${kind.ext}`;
-  const upload = await db().storage.from(BUCKET).upload(path, bytes, { contentType: kind.mime, upsert: false, cacheControl: "31536000" });
+  // Rack cut-outs: drop faint leftover background specks and trim empty transparent
+  // margins, so every hoodie hangs from the rail at the same scale.
+  let body: Uint8Array = bytes;
+  let ext = kind.ext;
+  let mime = kind.mime;
+  if (slot === "cutout") {
+    try {
+      body = await trimCutout(bytes);
+      ext = "webp";
+      mime = "image/webp";
+    } catch {
+      return { fieldErrors: { file: "Could not process this cut-out. Try exporting it again as PNG." } };
+    }
+  }
+
+  const path = `${designId}/${slot}-${version ?? "all"}-${crypto.randomUUID()}.${ext}`;
+  const upload = await db().storage.from(BUCKET).upload(path, body, { contentType: mime, upsert: false, cacheControl: "31536000" });
   if (upload.error) return { error: `Upload failed: ${upload.error.message}` };
   const { data: pub } = db().storage.from(BUCKET).getPublicUrl(path);
 
@@ -304,6 +367,7 @@ export async function uploadImage(designId: string, _prev: ActionState, form: Fo
     design_id: designId,
     slot,
     version: slot === "side_by_side" ? null : version,
+    colour_id: colourRow?.id ?? null,
     url: pub.publicUrl,
     alt,
     sort_order: (last?.sort_order ?? 0) + 1,
@@ -366,7 +430,6 @@ export async function moveImage(imageId: string, direction: "up" | "down"): Prom
 /* New design                                                          */
 /* ------------------------------------------------------------------ */
 
-const COLOURS: Record<string, string> = { Black: "#0e0e0e", Charcoal: "#2b2b2e", "Off-white": "#efe7d8" };
 
 export async function createDesign(_prev: ActionState, form: FormData): Promise<ActionState> {
   await requireAdmin();
@@ -377,7 +440,8 @@ export async function createDesign(_prev: ActionState, form: FormData): Promise<
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
   const garmentType = String(form.get("garment_type") ?? "");
-  const colour = String(form.get("colour") ?? "");
+  const colours = form.getAll("colours").map(String).filter((c, i, all) => all.indexOf(c) === i);
+  const hasVersions = form.get("has_versions") === "on";
   const description = String(form.get("description") ?? "").trim();
   const labelA = String(form.get("version_a_label") ?? "").trim() || "Version A";
   const labelB = String(form.get("version_b_label") ?? "").trim() || "Version B";
@@ -387,7 +451,7 @@ export async function createDesign(_prev: ActionState, form: FormData): Promise<
   if (name.length < 2) fieldErrors.name = "Enter a name.";
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) fieldErrors.slug = "Use letters, numbers and dashes, e.g. night-moth.";
   if (!["", "zipper", "pullover"].includes(garmentType)) fieldErrors.garment_type = "Choose a type.";
-  if (!COLOURS[colour]) fieldErrors.colour = "Choose a colour.";
+  if (colours.length === 0 || colours.some((c) => !(c in GARMENT_COLOURS))) fieldErrors.colours = "Choose at least one colour.";
   if (price === "invalid") fieldErrors.price = "Enter a price in rupees, like 1999, or leave empty.";
   if (Object.keys(fieldErrors).length) return { fieldErrors };
 
@@ -405,6 +469,7 @@ export async function createDesign(_prev: ActionState, form: FormData): Promise<
       garment_type: garmentType || null,
       version_a_label: labelA,
       version_b_label: labelB,
+      has_versions: hasVersions,
       price,
       status: "draft",
       sort_order: (maxRow?.sort_order ?? 0) + 1,
@@ -413,7 +478,16 @@ export async function createDesign(_prev: ActionState, form: FormData): Promise<
     .single();
   if (error || !created) return { error: `Could not create the design: ${error?.message ?? "unknown error"}` };
 
-  const { error: colourError } = await db().from("design_colours").insert({ design_id: created.id, name: colour, hex: COLOURS[colour] });
+  const { error: colourError } = await db()
+    .from("design_colours")
+    .insert(
+      colours.map((name, i) => ({
+        design_id: created.id,
+        name,
+        hex: GARMENT_COLOURS[name as keyof typeof GARMENT_COLOURS],
+        sort_order: i,
+      })),
+    );
   if (colourError) {
     await db().from("designs").delete().eq("id", created.id);
     return { error: `Could not save the colour: ${colourError.message}` };

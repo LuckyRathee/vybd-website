@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/product/[slug]">)
   if (!design) return {};
   return {
     title: `${design.name} hoodie`,
-    description: `${design.name}: heavyweight 350 GSM ${design.colour.name.toLowerCase()} hoodie, relaxed oversized fit.`,
+    description: `${design.name}: heavyweight 350 GSM ${design.colours.map((c) => c.name.toLowerCase()).join(", ")} hoodie, relaxed oversized fit.`,
   };
 }
 
@@ -57,6 +57,17 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
   if (!design) notFound();
 
   const others = (await getDesigns()).filter((d) => d.slug !== design.slug).slice(0, 3);
+  // Only the close-up photos that exist: no empty placeholders on the live shop.
+  const closeUps = (
+    [
+      { slot: "detail", label: "Artwork" },
+      { slot: "on_model", label: "On model" },
+      { slot: "connector", label: "Connector" },
+    ] as const
+  ).flatMap(({ slot, label }) => {
+    const photo = findPhoto(design, slot);
+    return photo ? [{ slot, label, photo }] : [];
+  });
 
   return (
     <div className="mx-auto max-w-6xl px-4 md:px-6 md:pt-10">
@@ -64,46 +75,47 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
 
       <section className="pt-10 md:pt-16" aria-labelledby="build-title">
         <SectionTitle>
-          <span id="build-title">Built <em>heavy</em></span>
+          <span id="build-title">
+            Built <em>heavy</em>
+          </span>
         </SectionTitle>
         <div className="mt-5">
           <SpecTiles design={design} />
         </div>
       </section>
 
-      <section className="pt-12" aria-labelledby="details-title">
-        <SectionTitle style={{ "--accent": "#6a3be0" } as CSSProperties}>
-          <span id="details-title">Up <em>close</em></span>
-        </SectionTitle>
-        <ul className="mt-5 grid grid-cols-3 gap-3 md:gap-5">
-          {(
-            [
-              { slot: "detail", label: "Artwork" },
-              { slot: "on_model", label: "On model" },
-              { slot: "connector", label: "Connector" },
-            ] as const
-          ).map(({ slot, label }) => {
-            const photo = findPhoto(design, slot);
-            return (
+      {closeUps.length > 0 && (
+        <section className="pt-12" aria-labelledby="details-title">
+          <SectionTitle style={{ "--accent": "#6a3be0" } as CSSProperties}>
+            <span id="details-title">
+              Up <em>close</em>
+            </span>
+          </SectionTitle>
+          <ul className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
+            {closeUps.map(({ slot, label, photo }) => (
               <li key={slot}>
-                <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl border-[3px] border-ink bg-charcoal shadow-hard-sm">
-                  {photo ? (
-                    <Image src={photo.url} alt={photo.alt} fill sizes="(min-width: 768px) 300px, 30vw" className="object-cover" />
-                  ) : (
-                    <span className="px-2 text-center font-mono text-[10px] font-bold text-paper/60 uppercase">Photo to come</span>
-                  )}
+                <div className="relative aspect-square overflow-hidden rounded-2xl border-[3px] border-ink bg-charcoal shadow-hard-sm">
+                  <Image
+                    src={photo.url}
+                    alt={photo.alt}
+                    fill
+                    sizes="(min-width: 768px) 300px, 45vw"
+                    className="object-cover"
+                  />
                 </div>
                 <p className="mt-2 font-mono text-xs font-bold uppercase">{label}</p>
               </li>
-            );
-          })}
-        </ul>
-      </section>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {others.length > 0 && (
         <section className="pt-14" aria-labelledby="more-title">
           <SectionTitle>
-            <span id="more-title">More <em>heavy</em> stuff</span>
+            <span id="more-title">
+              More <em>heavy</em> stuff
+            </span>
           </SectionTitle>
           <div className="mt-6 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {others.map((d, i) => (

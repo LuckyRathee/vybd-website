@@ -12,11 +12,43 @@ export function BagButton() {
     <button
       type="button"
       onClick={() => setOpen(true)}
-      className="relative flex size-11 items-center justify-center rounded-[10px] border-[3px] border-ink bg-red font-mono font-bold text-white shadow-hard-sm transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+      className="group relative flex size-11 items-center justify-center rounded-[10px] border-[3px] border-ink bg-white shadow-hard-sm transition-transform hover:-rotate-3 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
       aria-label={`Bag, ${count} ${count === 1 ? "item" : "items"}`}
     >
-      {count}
+      <BagIcon />
+      {count > 0 && (
+        // Keyed on the count so the badge pops each time something is added.
+        <span
+          key={count}
+          aria-hidden
+          className="intro-pop absolute -top-2.5 -right-2.5 flex h-6 min-w-6 items-center justify-center rounded-full border-[2.5px] border-ink bg-red px-1 font-mono text-[11px] leading-none font-bold text-white"
+        >
+          {count > 99 ? "99+" : count}
+        </span>
+      )}
     </button>
+  );
+}
+
+/** Shopping bag with handles, drawn to match the thick-outline style. */
+function BagIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className="size-[22px] overflow-visible">
+      <path
+        d="M4.5 8.5h15l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.2a1.5 1.5 0 0 1-1.5-1.3L4.5 8.5Z"
+        fill="#c4161c"
+        stroke="#0e0e0e"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5"
+        fill="none"
+        stroke="#0e0e0e"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    </svg>
   );
 }
 
@@ -71,7 +103,11 @@ export function BagDrawer() {
           >
             Checkout →
           </Link>
-          <Link href="/bag" onClick={close} className="block text-center font-mono text-xs font-bold uppercase underline underline-offset-2">
+          <Link
+            href="/bag"
+            onClick={close}
+            className="block text-center font-mono text-xs font-bold uppercase underline underline-offset-2"
+          >
             View full bag
           </Link>
         </div>

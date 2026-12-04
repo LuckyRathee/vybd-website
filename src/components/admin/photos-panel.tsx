@@ -11,33 +11,50 @@ export type EditorImage = {
   id: string;
   slot: string;
   version: "a" | "b" | null;
+  colour_id: string | null;
   url: string;
   alt: string;
   sort_order: number;
 };
 
 const SLOT_INFO: { slot: string; label: string; hint: string; perVersion: boolean }[] = [
-  { slot: "front", label: "Front", hint: "Main photo, one hoodie. Needed for each version before going live.", perVersion: true },
+  { slot: "front", label: "Front", hint: "Main photo, one hoodie. Needed before going live.", perVersion: true },
   { slot: "back", label: "Back", hint: "Back of the hoodie.", perVersion: false },
   { slot: "on_model", label: "On model", hint: "Someone wearing it.", perVersion: false },
   { slot: "detail", label: "Detail", hint: "Close-up of the print or fabric.", perVersion: false },
   { slot: "connector", label: "Connector", hint: "Close-up of the connector.", perVersion: false },
   { slot: "side_by_side", label: "Side by side", hint: "Both versions together. Shown small.", perVersion: false },
+  {
+    slot: "cutout",
+    label: "Rack cut-out",
+    hint: "Transparent PNG/WebP of the hoodie on its hanger, front-facing. Used on the home page rack.",
+    perVersion: true,
+  },
 ];
+
+type Colour = { id: string; name: string; hex: string };
 
 export function PhotosPanel({
   designId,
   images,
   labels,
+  hasVersions,
+  colours,
 }: {
   designId: string;
   images: EditorImage[];
   labels: { a: string; b: string };
+  hasVersions: boolean;
+  colours: Colour[];
 }) {
   const sorted = [...images].sort((x, y) => x.sort_order - y.sort_order);
+  const colourName = (id: string | null) => (id ? (colours.find((c) => c.id === id)?.name ?? null) : null);
   return (
     <Panel title="Photos">
-      <p className="-mt-2 mb-5 text-sm text-muted">JPG, PNG or WebP, up to 5 MB each. Square or 4:5 photos look best.</p>
+      <p className="-mt-2 mb-5 text-sm text-muted">
+        JPG, PNG or WebP, up to 5 MB each. Square or 4:5 photos look best.
+        {colours.length > 1 && " Pick a colour when uploading, or leave it on All colours for shots that fit every colour."}
+      </p>
       <div className="space-y-6">
         {SLOT_INFO.map((info) => {
           const inSlot = sorted.filter((i) => i.slot === info.slot);
@@ -48,20 +65,20 @@ export function PhotosPanel({
                 <p className="font-mono text-[11px] text-muted">{info.hint}</p>
               </div>
 
-              {info.perVersion ? (
+              {info.perVersion && hasVersions ? (
                 <div className="mt-3 grid gap-4 sm:grid-cols-2">
                   {(["a", "b"] as const).map((v) => (
                     <div key={v}>
                       <p className="mb-2 text-sm font-bold">{labels[v]}</p>
-                      <PhotoList images={inSlot.filter((i) => i.version === v)} all={sorted} />
-                      <UploadForm designId={designId} slot={info.slot} version={v} />
+                      <PhotoList images={inSlot.filter((i) => i.version === v)} all={sorted} colourName={colourName} />
+                      <UploadForm designId={designId} slot={info.slot} version={v} colours={colours} />
                     </div>
                   ))}
                 </div>
               ) : (
                 <div className="mt-3">
-                  <PhotoList images={inSlot} all={sorted} />
-                  <UploadForm designId={designId} slot={info.slot} version={null} />
+                  <PhotoList images={inSlot} all={sorted} colourName={colourName} />
+                  <UploadForm designId={designId} slot={info.slot} version={info.perVersion ? "a" : null} colours={colours} />
                 </div>
               )}
             </section>
@@ -72,18 +89,32 @@ export function PhotosPanel({
   );
 }
 
-function PhotoList({ images, all }: { images: EditorImage[]; all: EditorImage[] }) {
+function PhotoList({
+  images,
+  all,
+  colourName,
+}: {
+  images: EditorImage[];
+  all: EditorImage[];
+  colourName: (id: string | null) => string | null;
+}) {
   if (images.length === 0) return null;
   return (
     <ul className="mb-3 grid grid-cols-2 gap-3">
       {images.map((img) => (
-        <PhotoCard key={img.id} img={img} isFirst={all[0]?.id === img.id} isLast={all.at(-1)?.id === img.id} />
+        <PhotoCard
+          key={img.id}
+          img={img}
+          colour={colourName(img.colour_id)}
+          isFirst={all[0]?.id === img.id}
+          isLast={all.at(-1)?.id === img.id}
+        />
       ))}
     </ul>
   );
 }
 
-function PhotoCard({ img, isFirst, isLast }: { img: EditorImage; isFirst: boolean; isLast: boolean }) {
+function PhotoCard({ img, colour, isFirst, isLast }: { img: EditorImage; colour: string | null; isFirst: boolean; isLast: boolean }) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [alt, setAlt] = useState(img.alt);
@@ -100,6 +131,11 @@ function PhotoCard({ img, isFirst, isLast }: { img: EditorImage; isFirst: boolea
     <li className="overflow-hidden rounded-xl border-[2.5px] border-ink bg-paper">
       <div className="relative aspect-square bg-ink">
         <Image src={img.url} alt={img.alt} fill sizes="200px" className="object-cover" />
+        {colour && (
+          <span className="absolute top-1.5 left-1.5 rounded border-[2px] border-ink bg-paper px-1.5 font-mono text-[10px] font-bold uppercase">
+            {colour}
+          </span>
+        )}
       </div>
       <div className="space-y-2 p-2">
         <input
@@ -149,7 +185,17 @@ function IconButton({ label, children, ...props }: { label: string; children: Re
   );
 }
 
-function UploadForm({ designId, slot, version }: { designId: string; slot: string; version: "a" | "b" | null }) {
+function UploadForm({
+  designId,
+  slot,
+  version,
+  colours,
+}: {
+  designId: string;
+  slot: string;
+  version: "a" | "b" | null;
+  colours: Colour[];
+}) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -178,6 +224,18 @@ function UploadForm({ designId, slot, version }: { designId: string; slot: strin
     <form ref={formRef} action={action} className="space-y-2 rounded-xl border-[2px] border-dashed border-ink/40 p-3">
       <input type="hidden" name="slot" value={slot} />
       <input type="hidden" name="version" value={version ?? ""} />
+      {colours.length > 1 && (
+        <Field label="Colour" error={fe.colour}>
+          <select name="colour" defaultValue="" className={`${inputClass} h-10 text-sm`}>
+            <option value="">All colours</option>
+            {colours.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
       <div className="flex items-center gap-3">
         {preview && (
           // eslint-disable-next-line @next/next/no-img-element -- local preview of a file not uploaded yet

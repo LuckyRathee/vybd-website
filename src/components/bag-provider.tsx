@@ -50,15 +50,22 @@ function getSnapshot() {
 /* The server and the first client render both see an empty bag, so markup always matches */
 const getServerSnapshot = () => null;
 
+type BagItem = { slug: string; colour: string; version: VersionKey; size: Size };
+
 type BagContextValue = {
   lines: PricedLine[];
   count: number;
   subtotal: number | null;
+  /** Number of Version A + B pairs in the bag, and the saving they earn. */
+  pairs: number;
+  pairDiscount: number;
+  /** Subtotal minus pair savings; null while any item has no price. */
+  total: number | null;
   open: boolean;
   setOpen: (open: boolean) => void;
-  add: (item: { slug: string; version: VersionKey; size: Size }) => void;
+  add: (item: BagItem) => void;
   /** Adds several hoodies in one step (e.g. both versions of a design). */
-  addMany: (items: { slug: string; version: VersionKey; size: Size }[]) => void;
+  addMany: (items: BagItem[]) => void;
   setQty: (key: string, qty: number) => void;
   remove: (key: string) => void;
   clear: () => void;
@@ -70,7 +77,7 @@ export function BagProvider({ designs, children }: { designs: Design[]; children
   const raw = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const stored = useMemo(() => parseBag(raw, designs), [raw, designs]);
   const lines = useMemo(() => priceLines(stored, designs), [stored, designs]);
-  const { count, subtotal } = bagTotals(lines);
+  const { count, subtotal, pairs, pairDiscount, total } = bagTotals(lines);
   const [open, setOpen] = useState(false);
 
   const addMany = useCallback<BagContextValue["addMany"]>(
@@ -96,8 +103,8 @@ export function BagProvider({ designs, children }: { designs: Design[]; children
   const clear = useCallback(() => writeRaw([]), []);
 
   const value = useMemo(
-    () => ({ lines, count, subtotal, open, setOpen, add, addMany, setQty, remove, clear }),
-    [lines, count, subtotal, open, add, addMany, setQty, remove, clear],
+    () => ({ lines, count, subtotal, pairs, pairDiscount, total, open, setOpen, add, addMany, setQty, remove, clear }),
+    [lines, count, subtotal, pairs, pairDiscount, total, open, add, addMany, setQty, remove, clear],
   );
 
   return <BagContext.Provider value={value}>{children}</BagContext.Provider>;

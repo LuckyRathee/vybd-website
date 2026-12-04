@@ -18,8 +18,8 @@ const faqs: { q: string; a: React.ReactNode }[] = [
     ),
   },
   {
-    q: "What is the difference between the two versions of a design?",
-    a: "Each design comes in two versions whose artwork lines up when worn side by side. Pick whichever you like; they are sold separately.",
+    q: "Some designs come in two versions. What's the difference?",
+    a: "Paired designs come in two versions whose artwork lines up when worn side by side. Pick either one, or add both; each is sold separately.",
   },
   { q: "How do I pay?", a: "Payments go through Razorpay: UPI, cards, netbanking and wallets." },
   { q: "How long does delivery take?", a: <Pending q="Q15" inline>delivery times to be confirmed</Pending> },

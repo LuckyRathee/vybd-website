@@ -10,7 +10,7 @@ VYBD is a clothing brand launching with hoodies for the current winter season: h
 
 - The site sells one thing well: a premium hoodie. Design, fabric weight, fit and finish lead every page.
 - It is not a couples store. Copy, imagery and page themes do not push couples or "two".
-- Each design comes in two artwork versions that line up when worn side by side. This is a quiet detail for people who notice it, shown small and never as the headline.
+- Some designs come in two artwork versions that line up when worn side by side. This is a quiet detail for people who notice it, shown small and never as the headline.
 
 ## Audience
 

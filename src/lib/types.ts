@@ -24,7 +24,7 @@ export type DesignVersion = {
   artworkHex: string;
 };
 
-export const IMAGE_SLOTS = ["front", "back", "on_model", "detail", "connector", "side_by_side"] as const;
+export const IMAGE_SLOTS = ["front", "back", "on_model", "detail", "connector", "side_by_side", "cutout"] as const;
 export type ImageSlot = (typeof IMAGE_SLOTS)[number];
 
 export type DesignImage = {
@@ -32,6 +32,8 @@ export type DesignImage = {
   slot: ImageSlot;
   /** Null for photos shared by both versions (back, on-model, detail...). */
   version: VersionKey | null;
+  /** Garment colour name the photo shows; null when it applies to every colour. */
+  colour: string | null;
   url: string;
   alt: string;
   sortOrder: number;
@@ -46,17 +48,22 @@ export type Design = {
   /** Null while the garment type is still open; such designs stay off category pages. */
   garmentType: GarmentType | null;
   printMethod: PrintMethod | null;
+  /** Garment colours on offer, default first. Always at least one. */
+  colours: GarmentColour[];
+  /** The default colour (same as colours[0]). */
   colour: GarmentColour;
+  /** False for a single hoodie: only version "a" exists and no version picker is shown. */
+  hasVersions: boolean;
   versions: [DesignVersion, DesignVersion];
   /** Price of one hoodie in paise, GST included. Null until set (docs/12, Q12). */
   price: number | null;
   status: DesignStatus;
   sortOrder: number;
   /**
-   * Available units per version and size. Null means stock is not tracked yet
-   * (docs/12, Q13), and every size is treated as available.
+   * Available units per colour name, version and size. Null means stock is not
+   * tracked (seed mode without a database), and every size is available.
    */
-  stock: Record<VersionKey, Record<Size, number>> | null;
+  stock: Record<string, Record<VersionKey, Record<Size, number>>> | null;
   /** Product photos; empty until uploaded, in which case drawings are shown. */
   images: DesignImage[];
 };

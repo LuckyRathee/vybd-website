@@ -67,14 +67,29 @@ export function Chip({ children, className = "" }: { children: ReactNode; classN
 }
 
 /** Sideways-scrolling strip of short facts between sections. */
-export function Ticker({ items, className = "" }: { items: string[]; className?: string }) {
+export function Ticker({
+  items,
+  className = "",
+  tone = "ink",
+  reverse = false,
+}: {
+  items: string[];
+  className?: string;
+  tone?: "ink" | "red";
+  reverse?: boolean;
+}) {
+  const emTones = tone === "red" ? ["text-ink", "text-paper", "text-ink"] : ["text-violet", "text-blue", "text-paper"];
   const row = (hidden: boolean) => (
     <div className="flex shrink-0 items-center" aria-hidden={hidden || undefined}>
       {items.map((item, i) => (
         <span key={i} className="flex items-center">
-          <span className="mx-5 text-red">✦</span>
+          <span className={`mx-5 ${tone === "red" ? "text-ink" : "text-red"}`}>✦</span>
           {i % 2 ? (
-            <em className={`font-serif text-[1.35em] leading-none font-normal tracking-normal normal-case ${["text-violet", "text-blue", "text-paper"][Math.floor(i / 2) % 3]}`}>{item}</em>
+            <em
+              className={`font-serif text-[1.35em] leading-none font-normal tracking-normal normal-case ${emTones[Math.floor(i / 2) % 3]}`}
+            >
+              {item}
+            </em>
           ) : (
             item
           )}
@@ -84,9 +99,9 @@ export function Ticker({ items, className = "" }: { items: string[]; className?:
   );
   return (
     <div
-      className={`overflow-hidden border-y-[3px] border-ink bg-ink py-2.5 font-display text-[22px] tracking-[0.02em] text-paper uppercase ${className}`}
+      className={`overflow-hidden border-y-[3px] border-ink ${tone === "red" ? "bg-red" : "bg-ink"} py-2.5 font-display text-[22px] tracking-[0.02em] text-paper uppercase ${className}`}
     >
-      <div className="flex w-max animate-ticker">
+      <div className={`flex w-max ${reverse ? "animate-[ticker-rev_32s_linear_infinite]" : "animate-ticker"}`}>
         {row(false)}
         {row(true)}
         {row(true)}
@@ -106,7 +121,10 @@ export function SectionTitle({
   style?: CSSProperties;
 }) {
   return (
-    <h2 style={style} className={`mix font-display text-[40px] leading-[0.95] tracking-[0.005em] uppercase md:text-6xl ${className}`}>
+    <h2
+      style={style}
+      className={`mix font-display text-[40px] leading-[0.95] tracking-[0.005em] uppercase md:text-6xl ${className}`}
+    >
       {children}
     </h2>
   );

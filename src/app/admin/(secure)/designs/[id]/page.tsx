@@ -34,7 +34,7 @@ async function Editor({
   const { data } = await db()
     .from("designs")
     .select(
-      "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, price, status, sort_order, variants(id, sku, version, size, stock, reserved), design_images(id, slot, version, url, alt, sort_order)",
+      "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, has_versions, price, status, sort_order, design_colours(id, name, hex, sort_order), variants(id, sku, colour_id, version, size, stock, reserved), design_images(id, slot, version, colour_id, url, alt, sort_order)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -71,6 +71,8 @@ async function Editor({
             designId={design.id}
             images={design.design_images}
             labels={{ a: design.version_a_label, b: design.version_b_label }}
+            hasVersions={design.has_versions}
+            colours={[...design.design_colours].sort((a, b) => a.sort_order - b.sort_order)}
           />
         </div>
         <div className="lg:sticky lg:top-6 lg:self-start">

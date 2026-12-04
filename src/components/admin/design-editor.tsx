@@ -22,12 +22,44 @@ export type EditorDesign = {
   print_method: string | null;
   version_a_label: string;
   version_b_label: string;
+  has_versions: boolean;
   price: number | null;
   status: "draft" | "live" | "archived";
   sort_order: number;
-  variants: { id: string; sku: string; version: "a" | "b"; size: string; stock: number; reserved: number }[];
-  design_images: { id: string; slot: string; version: "a" | "b" | null; url: string; alt: string; sort_order: number }[];
+  design_colours: { id: string; name: string; hex: string; sort_order: number }[];
+  variants: {
+    id: string;
+    sku: string;
+    colour_id: string;
+    version: "a" | "b";
+    size: string;
+    stock: number;
+    reserved: number;
+  }[];
+  design_images: {
+    id: string;
+    slot: string;
+    version: "a" | "b" | null;
+    colour_id: string | null;
+    url: string;
+    alt: string;
+    sort_order: number;
+  }[];
 };
+
+/** Every colour x version combination a design sells, in display order. */
+export function stockCombos(design: EditorDesign) {
+  const colours = [...design.design_colours].sort((a, b) => a.sort_order - b.sort_order);
+  const versions = design.has_versions ? (["a", "b"] as const) : (["a"] as const);
+  const labels = { a: design.version_a_label, b: design.version_b_label };
+  return colours.flatMap((c) =>
+    versions.map((v) => ({
+      colourId: c.id,
+      version: v,
+      label: [colours.length > 1 ? c.name : null, design.has_versions ? labels[v] : null].filter(Boolean).join(" · ") || "Stock",
+    })),
+  );
+}
 
 /** Re-reads the page data after a successful save, so checklists and badges update. */
 function useRefreshOnOk(state: ActionState) {
@@ -103,11 +135,16 @@ export function StockGrid({ design }: { design: EditorDesign }) {
   useRefreshOnOk(createState);
   const [creating, startCreate] = useTransition();
 
+  const combos = stockCombos(design);
+  const byKey = new Map(design.variants.map((v) => [`${v.colour_id}:${v.version}:${v.size}`, v]));
+  const missingRows = combos.some((c) => SIZES.some((s) => !byKey.has(`${c.colourId}:${c.version}:${s}`)));
+
   if (design.variants.length === 0) {
     return (
       <Panel title="Stock">
         <p className="text-sm">
-          No stock rows yet. This creates one row for each version and size (10 in all), starting at zero.
+          No stock rows yet. This creates one row for every {combos.length > 1 ? "colour, version and " : ""}size (
+          {combos.length * SIZES.length} in all), starting at zero.
         </p>
         {createState.error && <div className="mt-3"><Notice tone="error">{createState.error}</Notice></div>}
         <Button
@@ -122,8 +159,6 @@ export function StockGrid({ design }: { design: EditorDesign }) {
     );
   }
 
-  const byKey = new Map(design.variants.map((v) => [`${v.version}:${v.size}`, v]));
-  const labels = { a: design.version_a_label, b: design.version_b_label };
 
   return (
     <Panel title="Stock">
@@ -132,18 +167,18 @@ export function StockGrid({ design }: { design: EditorDesign }) {
           <table className="w-full min-w-[460px] text-left">
             <thead className="font-mono text-[11px] uppercase">
               <tr>
-                <th className="py-2 pr-3">Version</th>
+                <th className="py-2 pr-3">{combos.length > 1 ? "Row" : ""}</th>
                 {SIZES.map((s) => (
                   <th key={s} className="px-1 py-2 text-center">{s}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {(["a", "b"] as const).map((version) => (
-                <tr key={version}>
-                  <th scope="row" className="py-2 pr-3 text-sm font-bold">{labels[version]}</th>
+              {combos.map((combo) => (
+                <tr key={`${combo.colourId}:${combo.version}`}>
+                  <th scope="row" className="py-2 pr-3 text-sm font-bold whitespace-nowrap">{combo.label}</th>
                   {SIZES.map((size) => {
-                    const v = byKey.get(`${version}:${size}`);
+                    const v = byKey.get(`${combo.colourId}:${combo.version}:${size}`);
                     return (
                       <td key={size} className="px-1 py-1.5">
                         {v ? (
@@ -152,7 +187,7 @@ export function StockGrid({ design }: { design: EditorDesign }) {
                               name={`stock:${v.id}`}
                               defaultValue={v.stock}
                               inputMode="numeric"
-                              aria-label={`${labels[version]} size ${size} stock`}
+                              aria-label={`${combo.label} size ${size} stock`}
                               className="h-11 w-full min-w-14 rounded-lg border-[2.5px] border-ink text-center font-mono font-bold outline-none focus:shadow-hard-red"
                             />
                             {v.reserved > 0 && (
@@ -171,6 +206,19 @@ export function StockGrid({ design }: { design: EditorDesign }) {
           </table>
         </div>
         <p className="text-xs text-muted">Units on hand. &quot;Held&quot; units belong to orders waiting for payment.</p>
+        {missingRows && (
+          <p className="text-xs">
+            Some rows are missing.{" "}
+            <button
+              type="button"
+              disabled={creating}
+              onClick={() => startCreate(async () => setCreateState(await createStockRows(design.id)))}
+              className="font-bold underline underline-offset-2"
+            >
+              Create them
+            </button>
+          </p>
+        )}
         {state.error && <Notice tone="error">{state.error}</Notice>}
         {state.ok && <Notice>{state.ok}</Notice>}
         <Button type="submit" disabled={pending}>
@@ -187,14 +235,22 @@ export function PublishPanel({ design }: { design: EditorDesign }) {
   const [busy, start] = useTransition();
   const run = (status: "draft" | "live" | "archived") => start(async () => setState(await setDesignStatus(design.id, status)));
 
-  const versions = new Set(design.variants.map((v) => v.version));
+  const combos = stockCombos(design);
+  const each = combos.length > 1 ? (design.has_versions && design.design_colours.length > 1 ? " for each colour and version" : design.has_versions ? " for each version" : " for each colour") : "";
   const checks = [
     { ok: design.price !== null, label: `Price set (${rupees(design.price)})` },
     { ok: !!design.garment_type, label: "Garment type set" },
-    { ok: versions.has("a") && versions.has("b"), label: "Stock rows for both versions" },
     {
-      ok: (["a", "b"] as const).every((v) => design.design_images.some((i) => i.slot === "front" && i.version === v)),
-      label: "Front photo for each version",
+      ok: combos.every((c) => design.variants.some((v) => v.colour_id === c.colourId && v.version === c.version)),
+      label: `Stock rows${each}`,
+    },
+    {
+      ok: combos.every((c) =>
+        design.design_images.some(
+          (i) => i.slot === "front" && i.version === c.version && (i.colour_id === c.colourId || i.colour_id === null),
+        ),
+      ),
+      label: `Front photo${each}`,
     },
   ];
 

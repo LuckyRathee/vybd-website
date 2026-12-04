@@ -12,17 +12,21 @@ The single place where the state of every decision is recorded. Update this file
 | D4 | Visual direction is Sticker Bomb, with the palette taken from the garments (off-white, ink, charcoal, deep red; violet and blue as small accents), as mocked | 2026-11-28 |
 | D5 | Positioning is product-first: the site sells a premium hoodie on its design and quality. It is not a couples store, and copy does not push couples or "two" | 2026-11-28 |
 | D6 | Garment: 350 GSM, premium relaxed oversized fit | 2026-11-28 |
-| D7 | Garment colours: black, charcoal, off-white | 2026-11-28 |
+| D7 | Garment colours per design, from the product list: black, charcoal, off-white, cream, pink, maroon, navy (superseded the earlier black/charcoal/off-white-only list on 2026-12-03) | 2026-12-03 |
 | D8 | Printing: DTF or embroidery as appropriate | 2026-11-28 |
 | D9 | Connector: detachable, at elbow level | 2026-11-28 |
 | D10 | Zip styles use a premium metal or quality branded zipper | 2026-11-28 |
 | D11 | Sizes: S, M, L, XL, XXL | 2026-11-28 |
 | D12 | Site includes: homepage, shop all, zipper hoodies, pullover hoodies, product detail pages, size guide, about VYBD, shipping/return/refund policies, contact and support, checkout and payment testing | 2026-11-28 |
 | D13 | Admin dashboard to manage products and track orders | 2026-11-28 |
-| D14 | The selling unit is a single hoodie. Each design comes in two artwork versions; the customer picks a version and a size. The matching version is a small optional suggestion, nothing more | 2026-11-28 |
+| D14 | The selling unit is a single hoodie. Paired designs (Phoenix Rise, Floral Twin, Heartlink) come in two artwork versions; the others are single hoodies. A design can come in several colours (Graffiti Play: black, pink, cream) | 2026-12-03 |
 | D15 | The link between the two versions of a design stays a subtle detail, never the headline | 2026-11-28 |
 | D16 | Payment gateway is Razorpay | 2026-11-28 |
 | D17 | Database, file storage and admin login on Supabase (project created) | 2026-11-28 |
+| D18 | Launch range: Phoenix Rise, Floral Twin, Heartlink, Butterfly (paired: blue = A, violet = B); Lunar Butterfly, VYBD Varsity, Graffiti Play (single) | 2026-12-03 |
+| D19 | Starting stock: 10 per size for every version and colour | 2026-12-03 |
+| D20 | Home page hero is a clothing rack: hover or tap pulls a hoodie forward; uses transparent rack cut-out photos, drawings until uploaded | 2026-12-03 |
+| D21 | Prices: ₹2,499 per hoodie; ₹4,499 for Version A + Version B of the same design bought together | 2026-12-03 |
 
 ## Proposed (working assumptions, not yet confirmed)
 
@@ -34,7 +38,6 @@ The single place where the state of every decision is recorded. Update this file
 | P5 | Next.js and Vercel hosting | 09 |
 | P6 | Unpaid orders expire after 20 minutes | 07 |
 | P7 | First-release refunds are issued in the gateway dashboard and recorded in the admin | 07, 08 |
-| P8 | No set price for buying both versions; each hoodie is priced on its own | 02, 06 |
 | P9 | Gift note and deliver-to-another-address are left out of the first release | 03, 05 |
 
 ## Open
@@ -44,16 +47,16 @@ The single place where the state of every decision is recorded. Update this file
 | Q1 | Which wordmark is the logo? The references show more than one. A vector file is needed. | Header, emails, share images |
 | Q2 | Are the reference images final product photos or concepts? Every one shows two hoodies together, mostly on two models. A product-first site needs a lead image of one hoodie per version. | Product pages, homepage |
 | Q3 | Design names and taglines: "Heartlink / Connected Hearts", "Phoenix Rise / Reborn Together", "Floral Twin / Two Blooms • One Branch" are couple-themed. Do they stay, or are they reworded to fit D5? | Catalogue, all copy |
-| Q4 | Heartlink is maroon in the reference; maroon is not in the colour list. Which is right? | Catalogue |
-| Q5 | Is each design sold in one garment colour, or can the customer choose? | Product page, stock model |
-| Q6 | Full list of launch designs. Is it Heartlink, Phoenix Rise, Floral Twin and the butterfly design, or more? | Catalogue, homepage |
-| Q7 | Name and tagline of the butterfly design | Catalogue |
+| Q4 | Heartlink garment type (pullover or zipper), and confirm maroon | Catalogue |
+| Q5 | Exact colour shades (hex values are estimates from photos) | Swatches, drawings |
+| Q6 | Lunar Butterfly garment type: set to pullover from the photo; it was zipper in the admin before | Catalogue |
+| Q7 | Prices for every design except Phoenix Rise | Going live |
 | Q8 | Garment type (zipper or pullover) and print method for each design | Category pages, spec strip |
 | Q9 | What to call the two versions of each design (for example "Left" and "Right") | Product page |
 | Q10 | Connector: does it come with every hoodie? How does it attach, and what does a buyer of one hoodie do with it? | Product copy, FAQ |
 | Q11 | Is the 80/20 cotton-polyester blend final? It was given as a target. | Spec strip |
 | Q12 | Price per hoodie for each design | Catalogue, checkout |
-| Q13 | Is stock held in hand or made to order? Stock numbers per version and size if in hand. | Stock, delivery promise |
+| Q13 | Rack cut-out photos (transparent PNG on a hanger) for each version and colour | Home page rack |
 | Q14 | Size chart measurements for S to XXL | Size guide |
 | Q15 | Shipping fee, free-shipping threshold, dispatch time, courier | Checkout, shipping policy |
 | Q16 | Return window, size exchange rules, who pays return shipping | Return policy, exchange flow |
@@ -67,6 +70,9 @@ The single place where the state of every decision is recorded. Update this file
 
 | Date | Change |
 |---|---|
+| 2026-12-03 | Launch line-up set by the owner: exactly five pair designs live (Phoenix Rise, Floral Twin, Butterfly, VYBD Varsity, Graffiti Play), ₹2,499 per hoodie and ₹4,499 for Version A + B together. VYBD Varsity and Graffiti Play (Cream / Black) became pairs; Graffiti's pink and separate cream colour were removed. Heartlink and Lunar Butterfly stay offline. Hanger cut-outs double as main photos. |
+| 2026-12-03 | Butterfly pair (blue/violet) brought back as its own paired design, 10 per size. Rack cut-outs uploaded for Butterfly and Floral Twin. |
+| 2026-12-03 | Final product list applied: Lunar Butterfly replaces Butterfly (single), VYBD Varsity and Graffiti Play added (single; Graffiti in three colours), Heartlink set to maroon, 10 stock per size everywhere. Designs can now be single or paired and come in several colours. Clothing rack added to the home page. |
 | 2026-11-28 | Docs created around a pair model: a design sold as two hoodies with a size each. |
 | 2026-11-28 | Photo uploads and the New design form added to the admin; a design now needs a front photo for each version to go live. |
 | 2026-11-28 | Admin dashboard first release built; the shop now reads live designs from the database. |

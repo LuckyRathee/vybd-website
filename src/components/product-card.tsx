@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { ProductVisual } from "@/components/product-visual";
+import { findPhoto, ProductVisual } from "@/components/product-visual";
 import { Stage } from "@/components/stage";
+import { stageTone } from "@/lib/design-helpers";
 import { Sticker } from "@/components/ui";
 import { isSoldOut } from "@/lib/catalogue";
 import { formatPrice, garmentTypeLabel } from "@/lib/format";
+import { pairPrice } from "@/lib/pricing";
 import type { Design } from "@/lib/types";
 
 export function ProductCard({ design, tilt = 0 }: { design: Design; tilt?: number }) {
@@ -14,7 +16,11 @@ export function ProductCard({ design, tilt = 0 }: { design: Design; tilt?: numbe
       style={{ transform: `rotate(${tilt}deg)` }}
       className="tilt group relative block overflow-hidden rounded-2xl border-[3px] border-ink bg-white shadow-hard"
     >
-      <Stage glow={design.versions[0].artworkHex} className="flex aspect-[4/5] items-center justify-center border-b-[3px] border-ink">
+      <Stage
+        glow={design.versions[0].artworkHex}
+        tone={stageTone(design, undefined, !!findPhoto(design))}
+        className="flex aspect-[4/5] items-center justify-center border-b-[3px] border-ink"
+      >
         <ProductVisual
           design={design}
           sizes="(min-width: 1024px) 360px, (min-width: 640px) 45vw, 92vw"
@@ -37,11 +43,19 @@ export function ProductCard({ design, tilt = 0 }: { design: Design; tilt?: numbe
             {design.name}
           </h3>
           <p className="mt-1.5 font-mono text-[11px] text-muted uppercase">
-            {design.colour.name} · 2 artwork versions
+            {[
+              design.colours.length > 1 ? `${design.colours.length} colours` : design.colour.name,
+              design.hasVersions ? "2 artwork versions" : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
         <p className="font-mono text-sm font-bold whitespace-nowrap">
           {formatPrice(design.price)}
+          {pairPrice(design) !== null && (
+            <span className="block text-[10px] font-bold text-red">pair {formatPrice(pairPrice(design))}</span>
+          )}
         </p>
       </div>
     </Link>

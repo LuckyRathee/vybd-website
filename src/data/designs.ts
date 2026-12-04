@@ -1,92 +1,126 @@
-import type { Design } from "@/lib/types";
+import type { Design, GarmentColour } from "@/lib/types";
 
 /**
- * Seed catalogue for development. Replaced by the database (docs/06).
- *
- * Only facts recorded as Decided in docs/12 are filled in. Everything still
- * open is null or marked as a placeholder:
- * - prices (Q12), stock (Q13), version names (Q9)
- * - the butterfly design's name (Q7)
- * - Heartlink's colour (Q4) and garment type (Q8), so it stays in draft
- * - taglines (Q3) are deliberately left out
+ * Seed catalogue, used only when Supabase is not configured (local runs
+ * without a database). Mirrors the product list in docs/02. Prices are null
+ * until set in the admin; the real catalogue lives in the database.
  */
-const BLACK = { name: "Black", hex: "#0e0e0e" };
-const OFF_WHITE = { name: "Off-white", hex: "#efe7d8" };
+const BLACK: GarmentColour = { name: "Black", hex: "#0e0e0e" };
+const OFF_WHITE: GarmentColour = { name: "Off-white", hex: "#efe7d8" };
+const MAROON: GarmentColour = { name: "Maroon", hex: "#5a1622" };
+const NAVY: GarmentColour = { name: "Navy", hex: "#1d2a48" };
+const PINK: GarmentColour = { name: "Pink", hex: "#e7b6c9" };
+const CREAM: GarmentColour = { name: "Cream", hex: "#efe2c4" };
+
+function design(d: Omit<Design, "colour" | "nameIsPlaceholder" | "images" | "stock" | "price" | "printMethod"> & Partial<Design>): Design {
+  return {
+    nameIsPlaceholder: false,
+    printMethod: null,
+    price: null,
+    stock: null,
+    images: [],
+    colour: d.colours[0],
+    ...d,
+  };
+}
 
 export const designs: Design[] = [
-  {
+  design({
     slug: "phoenix-rise",
     name: "Phoenix Rise",
-    nameIsPlaceholder: false,
-    description:
-      "A red phoenix spreads across the chest, with its wings carried onto the sleeves.",
+    description: "A red phoenix spreads across the chest, with its wings carried onto the sleeves.",
     garmentType: "pullover",
-    printMethod: null,
-    colour: BLACK,
+    colours: [BLACK],
+    hasVersions: true,
     versions: [
       { key: "a", label: "Version A", artworkHex: "#c4161c" },
       { key: "b", label: "Version B", artworkHex: "#c4161c" },
     ],
-    price: null,
     status: "live",
     sortOrder: 1,
-    stock: null,
-    images: [],
-  },
-  {
+  }),
+  design({
     slug: "floral-twin",
     name: "Floral Twin",
-    nameIsPlaceholder: false,
-    description:
-      "A blossom branch runs across the front and down the sleeves, on an off-white zip hoodie.",
+    description: "A blossom branch runs across the front and down the sleeves, on an off-white zip hoodie.",
     garmentType: "zipper",
-    printMethod: null,
-    colour: OFF_WHITE,
+    colours: [OFF_WHITE],
+    hasVersions: true,
     versions: [
       { key: "a", label: "Version A", artworkHex: "#c4161c" },
       { key: "b", label: "Version B", artworkHex: "#c4161c" },
     ],
-    price: null,
     status: "live",
     sortOrder: 2,
-    stock: null,
-    images: [],
-  },
-  {
-    slug: "butterfly",
-    name: "Butterfly",
-    nameIsPlaceholder: true,
-    description:
-      "A single butterfly wing in fine brushed lines, with small star details.",
-    garmentType: "pullover",
-    printMethod: null,
-    colour: BLACK,
-    versions: [
-      { key: "a", label: "Version A", artworkHex: "#5c7cfa" },
-      { key: "b", label: "Version B", artworkHex: "#a784ff" },
-    ],
-    price: null,
-    status: "live",
-    sortOrder: 3,
-    stock: null,
-    images: [],
-  },
-  {
+  }),
+  design({
     slug: "heartlink",
     name: "Heartlink",
-    nameIsPlaceholder: false,
-    description: "A thorn-drawn heart across the front.",
+    description: "A thorn-drawn heart across the back, with thorn lines down the sleeves.",
     garmentType: null,
-    printMethod: null,
-    colour: BLACK,
+    colours: [MAROON],
+    hasVersions: true,
     versions: [
       { key: "a", label: "Version A", artworkHex: "#e9e2d4" },
       { key: "b", label: "Version B", artworkHex: "#e9e2d4" },
     ],
-    price: null,
     status: "draft",
+    sortOrder: 3,
+  }),
+  design({
+    slug: "butterfly",
+    name: "Butterfly",
+    description: "Half a butterfly on each version, painted in blue on one and violet on the other, with small star details.",
+    garmentType: "pullover",
+    colours: [BLACK],
+    hasVersions: true,
+    versions: [
+      { key: "a", label: "Version A", artworkHex: "#5c7cfa" },
+      { key: "b", label: "Version B", artworkHex: "#a784ff" },
+    ],
+    status: "live",
     sortOrder: 4,
-    stock: null,
-    images: [],
-  },
+  }),
+  design({
+    slug: "lunar-butterfly",
+    name: "Lunar Butterfly",
+    description: "A purple and silver butterfly wing on the front, with silver lines down the sleeves.",
+    garmentType: "pullover",
+    colours: [BLACK],
+    hasVersions: false,
+    versions: [
+      { key: "a", label: "Version A", artworkHex: "#8b5cf6" },
+      { key: "b", label: "Version B", artworkHex: "#8b5cf6" },
+    ],
+    status: "live",
+    sortOrder: 5,
+  }),
+  design({
+    slug: "vybd-varsity",
+    name: "VYBD Varsity",
+    description: "A navy zip hoodie with a collegiate VYBD crest and laurel on the chest, and white stripes on the sleeves.",
+    garmentType: "zipper",
+    colours: [NAVY],
+    hasVersions: false,
+    versions: [
+      { key: "a", label: "Version A", artworkHex: "#f3eee4" },
+      { key: "b", label: "Version B", artworkHex: "#f3eee4" },
+    ],
+    status: "live",
+    sortOrder: 6,
+  }),
+  design({
+    slug: "graffiti-play",
+    name: "Graffiti Play",
+    description: "A zip hoodie with hand-painted VYBD lettering on the chest and doodles down the sleeves.",
+    garmentType: "zipper",
+    colours: [BLACK, PINK, CREAM],
+    hasVersions: false,
+    versions: [
+      { key: "a", label: "Version A", artworkHex: "#f2c94c" },
+      { key: "b", label: "Version B", artworkHex: "#f2c94c" },
+    ],
+    status: "live",
+    sortOrder: 7,
+  }),
 ];
