@@ -1,5 +1,7 @@
 "use server";
 
+import { extractPalette } from "@/lib/palette-extract";
+import { backgroundFor, parsePalette, readableOn, type Palette } from "@/lib/palette";
 import { updateTag } from "next/cache";
 import sharp from "sharp";
 import { redirect } from "next/navigation";
@@ -23,7 +25,9 @@ export type ActionState = { ok?: string; error?: string; fieldErrors?: Record<st
 /* ------------------------------------------------------------------ */
 
 export async function signIn(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const email = String(form.get("email") ?? "")
+    .trim()
+    .toLowerCase();
   const password = String(form.get("password") ?? "");
   if (!email || !password) return { error: "Enter your email and password." };
 
@@ -106,7 +110,9 @@ export async function updateDesign(id: string, _prev: ActionState, form: FormDat
 
 /** SKU for one hoodie. Colour is only part of it when a design comes in several colours. */
 function skuFor(slug: string, colour: string | null, version: string, size: string) {
-  return ["VYBD", slug.toUpperCase(), colour ? colourCode(colour) : null, version.toUpperCase(), size].filter(Boolean).join("-");
+  return ["VYBD", slug.toUpperCase(), colour ? colourCode(colour) : null, version.toUpperCase(), size]
+    .filter(Boolean)
+    .join("-");
 }
 
 /**
@@ -140,7 +146,9 @@ export async function createStockRows(id: string): Promise<ActionState> {
       })),
     ),
   );
-  const { error } = await db().from("variants").upsert(rows, { onConflict: "design_id,colour_id,version,size", ignoreDuplicates: true });
+  const { error } = await db()
+    .from("variants")
+    .upsert(rows, { onConflict: "design_id,colour_id,version,size", ignoreDuplicates: true });
   if (error) return { error: `Could not create stock rows: ${error.message}` };
   updateTag(CATALOGUE_TAG);
   return { ok: "Stock rows created." };
@@ -156,7 +164,8 @@ export async function saveStock(id: string, _prev: ActionState, form: FormData):
     const raw = String(form.get(`stock:${v.id}`) ?? "").trim();
     if (!/^\d{1,5}$/.test(raw)) return { error: `${v.sku}: enter a whole number.` };
     const next = Number(raw);
-    if (next < v.reserved) return { error: `${v.sku}: ${v.reserved} are held by unpaid orders, so stock cannot go below that.` };
+    if (next < v.reserved)
+      return { error: `${v.sku}: ${v.reserved} are held by unpaid orders, so stock cannot go below that.` };
     if (next !== v.stock) changes.push({ id: v.id, stock: next, delta: next - v.stock });
   }
   if (changes.length === 0) return { ok: "No changes." };
@@ -201,7 +210,9 @@ export async function setDesignStatus(id: string, status: "draft" | "live" | "ar
     if (!d.garment_type) missing.push("a garment type");
     const colours = d.design_colours as { id: string; name: string }[];
     const needVersions = d.has_versions ? ["a", "b"] : ["a"];
-    const rows = new Set((d.variants as { version: string; colour_id: string }[]).map((v) => `${v.colour_id}:${v.version}`));
+    const rows = new Set(
+      (d.variants as { version: string; colour_id: string }[]).map((v) => `${v.colour_id}:${v.version}`),
+    );
     const fronts = (d.design_images as { slot: string; version: string | null; colour_id: string | null }[]).filter(
       (i) => i.slot === "front",
     );
@@ -209,9 +220,12 @@ export async function setDesignStatus(id: string, status: "draft" | "live" | "ar
     const noFront: string[] = [];
     for (const c of colours) {
       for (const v of needVersions) {
-        const label = [colours.length > 1 ? c.name : null, d.has_versions ? `Version ${v.toUpperCase()}` : null].filter(Boolean).join(" ");
+        const label = [colours.length > 1 ? c.name : null, d.has_versions ? `Version ${v.toUpperCase()}` : null]
+          .filter(Boolean)
+          .join(" ");
         if (!rows.has(`${c.id}:${v}`)) noRows.push(label || "this design");
-        if (!fronts.some((f) => f.version === v && (f.colour_id === c.id || f.colour_id === null))) noFront.push(label || "this design");
+        if (!fronts.some((f) => f.version === v && (f.colour_id === c.id || f.colour_id === null)))
+          noFront.push(label || "this design");
       }
     }
     if (noRows.length) missing.push(`stock rows (${noRows.join(", ")})`);
@@ -243,7 +257,8 @@ export async function updateSettings(_prev: ActionState, form: FormData): Promis
   if (shippingFee === "invalid") fieldErrors.shipping_fee = "Enter an amount in rupees, or leave empty.";
   if (threshold === "invalid") fieldErrors.free_shipping_threshold = "Enter an amount in rupees, or leave empty.";
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) fieldErrors.support_email = "Enter a valid email.";
-  if (whatsapp && !/^(\+91)?[6-9]\d{9}$/.test(whatsapp)) fieldErrors.support_whatsapp = "Enter a 10-digit Indian number.";
+  if (whatsapp && !/^(\+91)?[6-9]\d{9}$/.test(whatsapp))
+    fieldErrors.support_whatsapp = "Enter a 10-digit Indian number.";
   if (Object.keys(fieldErrors).length) return { fieldErrors };
 
   const { error } = await db()
@@ -274,7 +289,8 @@ const SLOTS = ["front", "back", "on_model", "detail", "connector", "side_by_side
 function sniffImage(bytes: Uint8Array): { mime: string; ext: string } | null {
   const b = bytes;
   if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { mime: "image/jpeg", ext: "jpg" };
-  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return { mime: "image/png", ext: "png" };
+  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47)
+    return { mime: "image/png", ext: "png" };
   if (
     b.length >= 12 &&
     String.fromCharCode(b[0], b[1], b[2], b[3]) === "RIFF" &&
@@ -314,7 +330,8 @@ export async function uploadImage(designId: string, _prev: ActionState, form: Fo
 
   const fieldErrors: Record<string, string> = {};
   if (!(file instanceof File) || file.size === 0) fieldErrors.file = "Choose a photo.";
-  else if (file.size > MAX_IMAGE_BYTES) fieldErrors.file = "Photo is over 5 MB. Export a smaller version and try again.";
+  else if (file.size > MAX_IMAGE_BYTES)
+    fieldErrors.file = "Photo is over 5 MB. Export a smaller version and try again.";
   if (!(SLOTS as readonly string[]).includes(slot)) fieldErrors.slot = "Choose where this photo goes.";
   const version = versionRaw === "a" || versionRaw === "b" ? versionRaw : null;
   if ((slot === "front" || slot === "cutout") && !version) fieldErrors.version = "This photo needs a version.";
@@ -328,10 +345,16 @@ export async function uploadImage(designId: string, _prev: ActionState, form: Fo
     return { fieldErrors: { file: "Rack cut-outs need a transparent background: upload a PNG or WebP." } };
   }
 
-  const { data: design } = await db().from("designs").select("id, design_colours(id, name)").eq("id", designId).maybeSingle();
+  const { data: design } = await db()
+    .from("designs")
+    .select("id, design_colours(id, name)")
+    .eq("id", designId)
+    .maybeSingle();
   if (!design) return { error: "Design not found." };
   // Empty means the photo applies to every colour.
-  const colourRow = colourRaw ? (design.design_colours as { id: string; name: string }[]).find((c) => c.id === colourRaw) : null;
+  const colourRow = colourRaw
+    ? (design.design_colours as { id: string; name: string }[]).find((c) => c.id === colourRaw)
+    : null;
   if (colourRaw && !colourRow) return { fieldErrors: { colour: "Choose a colour of this design." } };
 
   // Rack cut-outs: drop faint leftover background specks and trim empty transparent
@@ -349,8 +372,20 @@ export async function uploadImage(designId: string, _prev: ActionState, form: Fo
     }
   }
 
+  // Front and cut-out photos set the product page colours: read them from the artwork.
+  let palette: Palette | null = null;
+  if (slot === "front" || slot === "cutout") {
+    try {
+      palette = await extractPalette(Buffer.from(body));
+    } catch {
+      palette = null; // the page falls back to the drawn artwork colours
+    }
+  }
+
   const path = `${designId}/${slot}-${version ?? "all"}-${crypto.randomUUID()}.${ext}`;
-  const upload = await db().storage.from(BUCKET).upload(path, body, { contentType: mime, upsert: false, cacheControl: "31536000" });
+  const upload = await db()
+    .storage.from(BUCKET)
+    .upload(path, body, { contentType: mime, upsert: false, cacheControl: "31536000" });
   if (upload.error) return { error: `Upload failed: ${upload.error.message}` };
   const { data: pub } = db().storage.from(BUCKET).getPublicUrl(path);
 
@@ -363,15 +398,32 @@ export async function uploadImage(designId: string, _prev: ActionState, form: Fo
     .limit(1)
     .maybeSingle();
 
-  const { error } = await db().from("design_images").insert({
-    design_id: designId,
-    slot,
-    version: slot === "side_by_side" ? null : version,
-    colour_id: colourRow?.id ?? null,
-    url: pub.publicUrl,
-    alt,
-    sort_order: (last?.sort_order ?? 0) + 1,
-  });
+  let { error } = await db()
+    .from("design_images")
+    .insert({
+      design_id: designId,
+      slot,
+      version: slot === "side_by_side" ? null : version,
+      colour_id: colourRow?.id ?? null,
+      url: pub.publicUrl,
+      alt,
+      sort_order: (last?.sort_order ?? 0) + 1,
+      palette,
+    });
+  if (error && /palette/.test(error.message)) {
+    // The palette migration has not run yet: save the photo without its colours.
+    ({ error } = await db()
+      .from("design_images")
+      .insert({
+        design_id: designId,
+        slot,
+        version: slot === "side_by_side" ? null : version,
+        colour_id: colourRow?.id ?? null,
+        url: pub.publicUrl,
+        alt,
+        sort_order: (last?.sort_order ?? 0) + 1,
+      }));
+  }
   if (error) {
     await db().storage.from(BUCKET).remove([path]);
     return { error: `Could not save the photo: ${error.message}` };
@@ -402,10 +454,52 @@ export async function updateImageAlt(imageId: string, alt: string): Promise<Acti
   return { ok: "Saved." };
 }
 
+/** Staff picked the page colours for a photo by hand: keep them over the automatic ones. */
+export async function setImagePalette(imageId: string, glow1: string, glow2: string): Promise<ActionState> {
+  await requireAdmin();
+  const hex = /^#[0-9a-f]{6}$/i;
+  if (!hex.test(glow1) || !hex.test(glow2)) return { error: "Pick two colours." };
+  const { data: img } = await db().from("design_images").select("id, palette").eq("id", imageId).maybeSingle();
+  if (!img) return { error: "Photo not found." };
+  const current = parsePalette(img.palette);
+  const palette: Palette = {
+    base: current?.base ?? "#0e0e0e",
+    glow: [glow1.toLowerCase(), glow2.toLowerCase()],
+    accent: readableOn(glow1, backgroundFor(glow1)),
+    manual: true,
+  };
+  const { error } = await db().from("design_images").update({ palette }).eq("id", imageId);
+  if (error) return { error: `Could not save: ${error.message}` };
+  updateTag(CATALOGUE_TAG);
+  return { ok: "Colours saved." };
+}
+
+/** Throw away hand-picked colours and read them from the photo again. */
+export async function resetImagePalette(imageId: string): Promise<ActionState> {
+  await requireAdmin();
+  const { data: img } = await db().from("design_images").select("id, url").eq("id", imageId).maybeSingle();
+  if (!img) return { error: "Photo not found." };
+  try {
+    const res = await fetch(img.url);
+    if (!res.ok) return { error: "Could not read the photo." };
+    const palette = await extractPalette(Buffer.from(await res.arrayBuffer()));
+    const { error } = await db().from("design_images").update({ palette }).eq("id", imageId);
+    if (error) return { error: `Could not save: ${error.message}` };
+  } catch {
+    return { error: "Could not read colours from this photo." };
+  }
+  updateTag(CATALOGUE_TAG);
+  return { ok: "Colours read from the photo." };
+}
+
 /** Swap a photo with its neighbour in the design's photo order. */
 export async function moveImage(imageId: string, direction: "up" | "down"): Promise<ActionState> {
   await requireAdmin();
-  const { data: img } = await db().from("design_images").select("id, design_id, sort_order").eq("id", imageId).maybeSingle();
+  const { data: img } = await db()
+    .from("design_images")
+    .select("id, design_id, sort_order")
+    .eq("id", imageId)
+    .maybeSingle();
   if (!img) return { error: "Photo not found." };
   const { data: all } = await db()
     .from("design_images")
@@ -420,7 +514,10 @@ export async function moveImage(imageId: string, direction: "up" | "down"): Prom
   const order = list.map((x) => x.id);
   [order[i], order[j]] = [order[j], order[i]];
   for (let k = 0; k < order.length; k++) {
-    await db().from("design_images").update({ sort_order: k + 1 }).eq("id", order[k]);
+    await db()
+      .from("design_images")
+      .update({ sort_order: k + 1 })
+      .eq("id", order[k]);
   }
   updateTag(CATALOGUE_TAG);
   return { ok: "Moved." };
@@ -429,7 +526,6 @@ export async function moveImage(imageId: string, direction: "up" | "down"): Prom
 /* ------------------------------------------------------------------ */
 /* New design                                                          */
 /* ------------------------------------------------------------------ */
-
 
 export async function createDesign(_prev: ActionState, form: FormData): Promise<ActionState> {
   await requireAdmin();
@@ -440,7 +536,10 @@ export async function createDesign(_prev: ActionState, form: FormData): Promise<
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
   const garmentType = String(form.get("garment_type") ?? "");
-  const colours = form.getAll("colours").map(String).filter((c, i, all) => all.indexOf(c) === i);
+  const colours = form
+    .getAll("colours")
+    .map(String)
+    .filter((c, i, all) => all.indexOf(c) === i);
   const hasVersions = form.get("has_versions") === "on";
   const description = String(form.get("description") ?? "").trim();
   const labelA = String(form.get("version_a_label") ?? "").trim() || "Version A";
@@ -451,14 +550,20 @@ export async function createDesign(_prev: ActionState, form: FormData): Promise<
   if (name.length < 2) fieldErrors.name = "Enter a name.";
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) fieldErrors.slug = "Use letters, numbers and dashes, e.g. night-moth.";
   if (!["", "zipper", "pullover"].includes(garmentType)) fieldErrors.garment_type = "Choose a type.";
-  if (colours.length === 0 || colours.some((c) => !(c in GARMENT_COLOURS))) fieldErrors.colours = "Choose at least one colour.";
+  if (colours.length === 0 || colours.some((c) => !(c in GARMENT_COLOURS)))
+    fieldErrors.colours = "Choose at least one colour.";
   if (price === "invalid") fieldErrors.price = "Enter a price in rupees, like 1999, or leave empty.";
   if (Object.keys(fieldErrors).length) return { fieldErrors };
 
   const { data: taken } = await db().from("designs").select("id").eq("slug", slug).maybeSingle();
   if (taken) return { fieldErrors: { slug: "Another design already uses this web address." } };
 
-  const { data: maxRow } = await db().from("designs").select("sort_order").order("sort_order", { ascending: false }).limit(1).maybeSingle();
+  const { data: maxRow } = await db()
+    .from("designs")
+    .select("sort_order")
+    .order("sort_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
   const { data: created, error } = await db()
     .from("designs")

@@ -3,6 +3,8 @@
  * file can be swapped for the database without touching the pages.
  */
 
+import type { Palette } from "@/lib/palette";
+
 export const SIZES = ["S", "M", "L", "XL", "XXL"] as const;
 export type Size = (typeof SIZES)[number];
 
@@ -37,6 +39,8 @@ export type DesignImage = {
   url: string;
   alt: string;
   sortOrder: number;
+  /** Colours read from the photo (front and cut-out photos only). */
+  palette?: Palette | null;
 };
 
 export type Design = {

@@ -13,7 +13,7 @@ const nav = [
 export function Logo({ className = "" }: { className?: string }) {
   // Text wordmark until the final logo file is supplied (docs/12, Q1).
   return (
-    <span className={`font-display text-[28px] leading-none tracking-[0.005em] ${className}`}>
+    <span className={`font-logo text-[28px] leading-none tracking-[0.005em] ${className}`}>
       VYBD
       <span className="ml-1 inline-block size-2.5 rounded-full border-[2.5px] border-ink bg-red align-baseline" />
     </span>

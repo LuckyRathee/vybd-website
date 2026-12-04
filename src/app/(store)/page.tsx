@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Scribble, SpinBadge } from "@/components/funky";
-import { HoodieRack } from "@/components/hoodie-rack";
+import { ThemedHero } from "@/components/themed-hero";
+import { blendThemes, heroThemes, themeFor } from "@/lib/design-theme";
 import { findPhoto, ProductVisual } from "@/components/product-visual";
 import { SpecTiles } from "@/components/spec-tiles";
 import { Stage } from "@/components/stage";
@@ -10,7 +11,7 @@ import { getDesigns } from "@/lib/catalogue";
 import { stageTone } from "@/lib/design-helpers";
 import { pairPrice } from "@/lib/pricing";
 import { rackItems } from "@/lib/rack";
-import { formatPrice, garmentTypeLabel } from "@/lib/format";
+import { fitTitle, formatPrice, garmentTypeLabel } from "@/lib/format";
 
 const accent = (hex: string) => ({ "--accent": hex }) as CSSProperties;
 /** Stagger delay for the hero intro. */
@@ -19,27 +20,40 @@ const d = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 export default async function HomePage() {
   const designs = await getDesigns();
   const rack = rackItems(designs);
+  const lights = heroThemes(designs);
 
   return (
     <>
-      {/* Hero: headline, then the rack */}
-      <section className="relative mx-auto max-w-6xl overflow-x-clip px-4 pt-6 md:px-6 md:pt-12">
+      {/* Hero: headline, then the rack, in the colours of the whole line-up */}
+      <ThemedHero
+        mixed={blendThemes(lights)}
+        rack={rack}
+        rackThemes={rack.map((r) => themeFor(r.design, r.version, r.colour))}
+        badge={
+          <SpinBadge
+            text="350 GSM • HEAVYWEIGHT • DROP 01 • "
+            center="01"
+            size={96}
+            className="wiggle absolute top-0 right-0 z-[60] hidden md:block"
+          />
+        }
+      >
         <div className="grid gap-6 md:grid-cols-[1.25fr_1fr] md:items-end md:gap-12">
           <div>
-            <span className="intro-up" style={d(0)}>
-              <Chip>Drop 01 · Winter</Chip>
+            <span className="intro-up text-ink" style={d(0)}>
+              <Chip>Drop 01 · Winter &apos;26</Chip>
             </span>
-            <h1 className="mix mt-4 font-display text-[clamp(56px,15vw,120px)] leading-[0.86] tracking-[0.005em] uppercase">
+            <h1
+              className="mix mt-4 font-display text-[clamp(72px,19vw,150px)] leading-[0.84] tracking-[-0.02em] uppercase"
+              style={{ "--accent": "var(--t-accent)" } as CSSProperties}
+            >
               <span className="intro-rise" style={d(80)}>
-                Heavy
+                Worn
               </span>
-              <em className="intro-swing" style={d(420)}>
-                weight
-              </em>
               <br />
-              <span className="intro-rise" style={d(220)}>
-                hoodies
-              </span>
+              <em className="intro-swing ml-[0.04em]" style={d(380)}>
+                loud
+              </em>
               <span className="intro-pop text-red" style={d(760)}>
                 .
               </span>
@@ -48,43 +62,33 @@ export default async function HomePage() {
           <div className="md:pb-3">
             <div className="flex items-center gap-3">
               <span className="intro-stamp" style={d(560)}>
-                <span className="wiggle inline-block -rotate-2 border-[3px] border-ink bg-red px-3 pt-1 pb-0.5 font-display text-[clamp(34px,8vw,52px)] leading-none text-white shadow-[4px_4px_0_var(--color-ink)]">
+                <span className="wiggle inline-block -rotate-2 border-[3px] border-ink bg-red px-3 pt-1.5 pb-1 font-display text-[clamp(30px,7vw,46px)] leading-none text-white shadow-[4px_4px_0_var(--color-ink)]">
                   350 GSM
                 </span>
               </span>
               <span className="intro-up" style={d(900)}>
-                <Scribble rotate={-8} tone="violet" className="text-[19px] md:text-2xl">
-                  feel the
+                <Scribble rotate={-8} tone="paper" className="text-[19px] md:text-2xl">
+                  heavy on
                   <br />
-                  weight
+                  purpose
                 </Scribble>
               </span>
             </div>
-            <p style={d(650)} className="intro-up mt-5 max-w-md text-[17px] leading-snug font-medium">
-              Relaxed oversized fit. Large illustrated artwork.{" "}
-              <em className="font-serif text-[1.2em] leading-none text-red">Built for cold days.</em>
+            <p
+              style={d(650)}
+              className="intro-up mt-6 max-w-md font-mono text-[13px] leading-relaxed font-bold tracking-[0.04em] uppercase md:text-sm"
+            >
+              Heavyweight hoodies with art that doesn&apos;t whisper.
             </p>
             <div style={d(780)} className="intro-up mt-6 flex flex-wrap gap-3">
-              <ButtonLink href="/shop">Shop hoodies →</ButtonLink>
-              <ButtonLink href="/shop/zipper" variant="secondary">
-                Zip styles
+              <ButtonLink href="/shop">Shop the drop →</ButtonLink>
+              <ButtonLink href="#rack" variant="secondary" data-go-rack>
+                See the rack
               </ButtonLink>
             </div>
           </div>
         </div>
-
-        {rack.length > 0 && (
-          <div className="relative mt-10 md:mt-14">
-            <SpinBadge
-              text="350 GSM • HEAVYWEIGHT • DROP 01 • "
-              center="01"
-              size={96}
-              className="wiggle absolute top-0 right-0 z-[60] hidden md:block"
-            />
-            <HoodieRack items={rack} />
-          </div>
-        )}
-      </section>
+      </ThemedHero>
 
       {/* Two tickers crossing in opposite directions */}
       <div className="relative mt-4 overflow-x-clip py-12 md:mt-16">
@@ -130,7 +134,7 @@ export default async function HomePage() {
                 key={d.slug}
                 href={`/product/${d.slug}`}
                 style={{ transform: `rotate(${flip ? 0.5 : -0.5}deg)` }}
-                className="reveal tilt group grid overflow-hidden rounded-[22px] border-[3px] border-ink bg-white shadow-hard md:grid-cols-[1.25fr_1fr]"
+                className="reveal tilt group grid overflow-hidden rounded-[22px] border-[3px] border-ink bg-white shadow-hard md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"
               >
                 <Stage
                   glow={glow}
@@ -153,12 +157,15 @@ export default async function HomePage() {
                   </span>
                 </Stage>
 
-                <div className="relative flex flex-col justify-end gap-4 p-5 md:p-9">
-                  <div>
+                <div className="relative flex min-w-0 flex-col justify-end gap-4 p-5 md:p-9">
+                  <div className="@container">
                     <p className="font-mono text-[11px] font-bold tracking-[0.08em] text-muted uppercase">
                       No. 0{i + 1} · {d.colours.map((c) => c.name).join(" / ")} · 350 GSM
                     </p>
-                    <h3 className="mt-1.5 font-display text-[44px] leading-[0.88] uppercase md:text-[68px]">
+                    <h3
+                      className="mt-1.5 font-display leading-[0.9] tracking-[-0.01em] uppercase"
+                      style={{ fontSize: fitTitle(d.name, 68) }}
+                    >
                       {d.name}
                     </h3>
                   </div>
