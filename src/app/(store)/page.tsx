@@ -41,22 +41,19 @@ export default async function HomePage() {
         <div className="grid gap-6 md:grid-cols-[1.25fr_1fr] md:items-end md:gap-12">
           <div>
             <span className="intro-up text-ink" style={d(0)}>
-              <Chip>Drop 01 · Winter</Chip>
+              <Chip>Drop 01 · Winter &apos;26</Chip>
             </span>
             <h1
-              className="mix mt-4 font-display text-[clamp(56px,15vw,120px)] leading-[0.86] tracking-[0.005em] uppercase"
+              className="mix mt-4 font-display text-[clamp(72px,19vw,150px)] leading-[0.84] tracking-[-0.02em] uppercase"
               style={{ "--accent": "var(--t-accent)" } as CSSProperties}
             >
               <span className="intro-rise" style={d(80)}>
-                Heavy
+                Worn
               </span>
-              <em className="intro-swing" style={d(420)}>
-                weight
-              </em>
               <br />
-              <span className="intro-rise" style={d(220)}>
-                hoodies
-              </span>
+              <em className="intro-swing ml-[0.04em]" style={d(380)}>
+                loud
+              </em>
               <span className="intro-pop text-red" style={d(760)}>
                 .
               </span>
@@ -65,26 +62,28 @@ export default async function HomePage() {
           <div className="md:pb-3">
             <div className="flex items-center gap-3">
               <span className="intro-stamp" style={d(560)}>
-                <span className="wiggle inline-block -rotate-2 border-[3px] border-ink bg-red px-3 pt-1 pb-0.5 font-display text-[clamp(34px,8vw,52px)] leading-none text-white shadow-[4px_4px_0_var(--color-ink)]">
+                <span className="wiggle inline-block -rotate-2 border-[3px] border-ink bg-red px-3 pt-1.5 pb-1 font-display text-[clamp(30px,7vw,46px)] leading-none text-white shadow-[4px_4px_0_var(--color-ink)]">
                   350 GSM
                 </span>
               </span>
               <span className="intro-up" style={d(900)}>
                 <Scribble rotate={-8} tone="paper" className="text-[19px] md:text-2xl">
-                  feel the
+                  heavy on
                   <br />
-                  weight
+                  purpose
                 </Scribble>
               </span>
             </div>
-            <p style={d(650)} className="intro-up mt-5 max-w-md text-[17px] leading-snug font-medium">
-              Relaxed oversized fit. Large illustrated artwork.{" "}
-              <em className="font-serif text-[1.2em] leading-none text-[var(--t-accent)]">Built for cold days.</em>
+            <p
+              style={d(650)}
+              className="intro-up mt-6 max-w-md font-mono text-[13px] leading-relaxed font-bold tracking-[0.04em] uppercase md:text-sm"
+            >
+              Heavyweight hoodies with art that doesn&apos;t whisper.
             </p>
             <div style={d(780)} className="intro-up mt-6 flex flex-wrap gap-3">
-              <ButtonLink href="/shop">Shop hoodies →</ButtonLink>
-              <ButtonLink href="/shop/zipper" variant="secondary">
-                Zip styles
+              <ButtonLink href="/shop">Shop the drop →</ButtonLink>
+              <ButtonLink href="#rack" variant="secondary" data-go-rack>
+                See the rack
               </ButtonLink>
             </div>
           </div>

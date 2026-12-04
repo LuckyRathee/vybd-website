@@ -41,7 +41,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="overflow-hidden px-4 md:px-6" aria-hidden>
-        <span className="outline-text block text-center font-display text-[31vw] leading-[0.78] text-paper/25 md:text-[300px]">
+        <span className="outline-text block text-center font-logo text-[31vw] leading-[0.78] text-paper/25 md:text-[300px]">
           VYBD
         </span>
       </div>

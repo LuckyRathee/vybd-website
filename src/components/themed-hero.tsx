@@ -85,6 +85,21 @@ export function ThemedHero({
   const rackScale = useTransform(progress, [0, 1], [1, stops.wide ? 1.12 : 1]);
   const hintOpacity = useTransform(progress, [0.8, 1], [0, 1]);
 
+  // "See the rack" buttons jump straight to step two.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as HTMLElement | null)?.closest("[data-go-rack]");
+      if (!link) return;
+      // Caught before the link's own navigation, which would jump to the wrong spot.
+      e.preventDefault();
+      e.stopPropagation();
+      if (reduce) rackRef.current?.scrollIntoView({ block: "center" });
+      else window.scrollTo({ top: stops.rack, behavior: "smooth" });
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [reduce, stops.rack]);
+
   // Step scrolling: inside the hero, one wheel turn, swipe or key press moves a whole step.
   useEffect(() => {
     if (reduce) return;
@@ -186,6 +201,7 @@ export function ThemedHero({
           {n > 0 && (
             <motion.div
               ref={rackRef}
+              id="rack"
               className="relative mt-10 origin-top md:mt-14"
               style={{ y: rackY, scale: rackScale }}
             >

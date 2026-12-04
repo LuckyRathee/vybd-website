@@ -34,9 +34,11 @@ Five open-licence faces, each with one job. Mixing them is the point: a condense
 
 | Use | Typeface | Notes |
 |---|---|---|
-| Headlines, product names, stickers | Anton | Condensed poster grotesque, always uppercase |
-| Accent words inside headlines, ticker accents, short asides | Instrument Serif, italic | Lowercase; one or two words per heading, e.g. "Heavy*weight*", "The *drop*" |
-| Hand notes | Permanent Marker | Red, violet or blue, slightly rotated, short (two to four words), e.g. "feel the weight", "read the specs" |
+| Headlines, product names, stickers | Archivo Black | Heavy, wide grotesque, always uppercase |
+| VYBD wordmark | Anton | Condensed; used only for the logo and the footer wordmark |
+| Accent words inside headlines | Permanent Marker | One or two words per heading, slightly rotated, in the accent colour, e.g. "Worn *loud*.", "The *drop*" |
+| Ticker accents, short asides | Instrument Serif, italic | Lowercase |
+| Hand notes | Permanent Marker | Red, violet or blue, slightly rotated, short (two to four words), e.g. "heavy on purpose", "read the specs" |
 | Labels, prices, specs, chips, filters | Space Mono | Uppercase, small |
 | Body copy, forms, buttons | Space Grotesk | |
 
@@ -52,7 +54,7 @@ Rules:
 - **Marker scribble:** hand note with an optional drawn arrow.
 - **Hollow lettering:** huge outlined "VYBD" or numbers set faintly behind panels and in the footer.
 - **Big index numbers:** "01", "02" set faintly in product panels; "No. 01" labels in mono.
-- **Ticker:** alternates Anton uppercase with serif italic lowercase.
+- **Ticker:** alternates the headline face in uppercase with serif italic lowercase.
 
 ## Voice and copy
 
