@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BagButton } from "@/components/bag-drawer";
-import { MobileMenu } from "@/components/mobile-menu";
+import { Suspense } from "react";
+import { MobileMenu, MobileMenuPlaceholder } from "@/components/mobile-menu";
 import { getSiteSettings } from "@/lib/catalogue";
 
 const nav = [
@@ -46,7 +47,9 @@ export async function SiteHeader() {
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <MobileMenu items={nav} />
+            <Suspense fallback={<MobileMenuPlaceholder />}>
+              <MobileMenu items={nav} />
+            </Suspense>
             <BagButton />
           </div>
         </div>

@@ -102,3 +102,26 @@ export function MobileMenu({ items }: { items: { href: string; label: string }[]
     </div>
   );
 }
+
+/**
+ * Shown while the menu loads on pages built ahead of time (it needs the current
+ * address, which is only known in the browser): the same closed button.
+ */
+export function MobileMenuPlaceholder() {
+  return (
+    <div className="relative md:hidden">
+      <button
+        type="button"
+        aria-label="Menu"
+        disabled
+        className="flex size-11 items-center justify-center rounded-[10px] border-[3px] border-ink bg-white shadow-hard-sm"
+      >
+        <span aria-hidden className="relative block h-3.5 w-4">
+          <span className="absolute inset-x-0 top-0 h-[2.5px] bg-ink" />
+          <span className="absolute inset-x-0 top-[5.5px] h-[2.5px] bg-ink" />
+          <span className="absolute inset-x-0 top-[11px] h-[2.5px] bg-ink" />
+        </span>
+      </button>
+    </div>
+  );
+}
