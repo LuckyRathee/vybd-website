@@ -36,6 +36,16 @@ export function ThemedHero({
   children: ReactNode;
 }) {
   const reduce = useReducedMotion();
+  // The pinned two-step scene is a desktop thing; phones scroll the hero naturally.
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const sync = () => setDesktop(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  const staged = desktop && !reduce;
   const [active, setActive] = useState<number | null>(null);
   const onActive = useCallback((i: number | null) => setActive(i), []);
   const focus = active !== null ? rackThemes[active] : null;
@@ -77,7 +87,7 @@ export function ThemedHero({
   // Scene progress: 0 at the top, 1 once the rack has fully taken over.
   const { scrollY } = useScroll();
   const progress = useTransform(scrollY, (y) =>
-    reduce ? 0 : Math.min(1, Math.max(0, (y - stops.start) / Math.max(1, stops.rack - stops.start))),
+    staged ? Math.min(1, Math.max(0, (y - stops.start) / Math.max(1, stops.rack - stops.start))) : 0,
   );
   const headOpacity = useTransform(progress, [0, 0.7], [1, 0]);
   const headY = useTransform(progress, [0, 1], [0, -80]);
@@ -93,16 +103,16 @@ export function ThemedHero({
       // Caught before the link's own navigation, which would jump to the wrong spot.
       e.preventDefault();
       e.stopPropagation();
-      if (reduce) rackRef.current?.scrollIntoView({ block: "center" });
+      if (!staged) rackRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
       else window.scrollTo({ top: stops.rack, behavior: "smooth" });
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
-  }, [reduce, stops.rack]);
+  }, [reduce, staged, stops.rack]);
 
   // Step scrolling: inside the hero, one wheel turn, swipe or key press moves a whole step.
   useEffect(() => {
-    if (reduce) return;
+    if (!staged) return;
     let busy = false;
     let touchY: number | null = null;
     const near = (a: number, b: number) => Math.abs(a - b) < 40;
@@ -173,15 +183,17 @@ export function ThemedHero({
       window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("keydown", onKey);
     };
-  }, [reduce, stops]);
+  }, [staged, stops]);
 
   return (
     <section
       ref={sectionRef}
-      className={`themed relative isolate overflow-clip ${reduce ? "" : "h-[200svh]"}`}
+      className={`themed relative isolate overflow-clip ${reduce ? "" : "md:h-[200svh]"}`}
       style={{ ...themeVars(focus ?? mixed), backgroundColor: "#0c0b0d" } as CSSProperties}
     >
-      <div className={reduce ? "relative" : "sticky top-[99px] h-[calc(100svh-99px)] overflow-clip"}>
+      <div
+        className={`relative pb-6 md:pb-0 ${reduce ? "" : "md:sticky md:top-[99px] md:h-[calc(100svh-99px)] md:overflow-clip"}`}
+      >
         {/* Top wash: neutral at rest, the picked hoodie's colours when one is in front */}
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
           <div
@@ -239,7 +251,7 @@ export function ThemedHero({
         </div>
 
         {/* Step two: a nudge that there is more below */}
-        {!reduce && (
+        {staged && (
           <motion.p
             aria-hidden
             style={{ opacity: hintOpacity }}
