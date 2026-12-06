@@ -1,5 +1,6 @@
 import { BagDrawer } from "@/components/bag-drawer";
 import { BagProvider } from "@/components/bag-provider";
+import { IntroGate } from "@/components/intro-gate";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getDesigns } from "@/lib/catalogue";
@@ -23,6 +24,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       </main>
       <SiteFooter />
       <BagDrawer />
+      <IntroGate designs={designs} />
     </BagProvider>
   );
 }

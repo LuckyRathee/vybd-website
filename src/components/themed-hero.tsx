@@ -120,6 +120,8 @@ export function ThemedHero({
     const near = (a: number, b: number) => Math.abs(a - b) < 40;
 
     const go = (dir: 1 | -1): boolean => {
+      // Hold still while the opening intro covers the page.
+      if (document.documentElement.dataset.intro === "play") return false;
       const y = window.scrollY;
       const { start, rack: mid, end } = stops;
       let to: number | null = null;

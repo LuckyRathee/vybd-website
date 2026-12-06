@@ -30,7 +30,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   const fonts = [anton, archivo, serif, marker, mono, body].map((f) => f.variable).join(" ");
   return (
-    <html lang="en-IN" className={`${fonts} antialiased`}>
+    <html lang="en-IN" className={`${fonts} antialiased`} suppressHydrationWarning>
       <body className="flex min-h-dvh flex-col">
         {children}
         <div aria-hidden className="grain" />

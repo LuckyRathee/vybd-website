@@ -35,6 +35,10 @@ export function HoodieRack({
   onActiveChange?: (index: number | null) => void;
 }) {
   const reduce = useReducedMotion();
+  // Wait for the opening intro to part before the hangers drop in.
+  const [hold] = useState(() =>
+    typeof document !== "undefined" && document.documentElement.dataset.intro === "play" ? 1.8 : 0,
+  );
   const [active, setActive] = useState<number | null>(null);
   useEffect(() => onActiveChange?.(active), [active, onActiveChange]);
   const [kick, setKick] = useState(0);
@@ -198,9 +202,9 @@ export function HoodieRack({
                   whileInView={{ y: 0, opacity: 1, rotate: 0 }}
                   viewport={{ once: true, amount: 0.2 }}
                   transition={{
-                    y: { ...HANG, delay: 0.25 + i * 0.08 },
-                    rotate: { ...HANG, delay: 0.25 + i * 0.08 },
-                    opacity: { duration: 0.25, delay: 0.25 + i * 0.08 },
+                    y: { ...HANG, delay: hold + 0.25 + i * 0.08 },
+                    rotate: { ...HANG, delay: hold + 0.25 + i * 0.08 },
+                    opacity: { duration: 0.25, delay: hold + 0.25 + i * 0.08 },
                   }}
                 >
                   <div className="idle-sway" style={{ "--i": i } as React.CSSProperties}>

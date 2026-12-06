@@ -277,6 +277,189 @@
 .intro-stamp { animation-name: intro-stamp; animation-duration: 700ms; }
 .intro-up { animation-name: intro-up; animation-duration: 700ms; }
 
+/* ---------- Intro gate (components/intro-gate.tsx) ----------
+ * 0.00s  two hoodies slide in, sleeves joined by the strap
+ * 0.75s  the magnetic clasp clicks shut
+ * 1.25s  the clasp opens: glow, ring, the strap ends spring apart
+ * 1.70s  the halves part like curtains and the store shows through
+ * 2.60s  gone
+ * The page under it holds its own entrance until the halves part.
+ */
+html[data-intro="play"] { overflow: hidden; }
+html[data-intro="seen"] .intro-gate,
+html[data-intro="done"] .intro-gate,
+html[data-intro="seen"] .ig-skip,
+html[data-intro="done"] .ig-skip { display: none; }
+html[data-intro="play"] :is(.intro-rise, .intro-swing, .intro-pop, .intro-stamp, .intro-up),
+html[data-intro="done"] :is(.intro-rise, .intro-swing, .intro-pop, .intro-stamp, .intro-up) {
+  animation-delay: calc(var(--d, 0ms) + 1900ms);
+}
+
+.intro-gate {
+  --ig-w: min(46vw, 340px, 46svh);
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  pointer-events: auto;
+  animation: ig-gone 1ms linear 2600ms forwards;
+}
+.ig-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.5%;
+  background: #0c0b0d;
+  animation-duration: 900ms;
+  animation-delay: 1700ms;
+  animation-timing-function: cubic-bezier(0.7, 0, 0.25, 1);
+  animation-fill-mode: forwards;
+}
+.ig-half-l { left: 0; animation-name: ig-part-l; }
+.ig-half-r { right: 0; animation-name: ig-part-r; }
+
+.ig-hoodie {
+  position: absolute;
+  top: 50%;
+  width: var(--ig-w);
+  aspect-ratio: 100 / 98;
+  margin-top: calc(var(--ig-w) * -0.49);
+  animation-duration: 800ms;
+  animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1.12);
+  animation-fill-mode: both;
+}
+/* Crop the hanger off the top of the cut-out */
+.ig-hoodie img { object-fit: cover; object-position: 50% 100%; }
+.ig-half-l .ig-hoodie { right: 0.5%; animation-name: ig-in-l; }
+.ig-half-r .ig-hoodie { left: 0.5%; animation-name: ig-in-r; }
+
+/* The strap: fabric tab with a stud at the sleeve, a metal plate at the middle */
+.ig-strap {
+  position: absolute;
+  top: 56%;
+  height: calc(var(--ig-w) * 0.085);
+  width: 19%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 3px;
+  background: linear-gradient(180deg, #2a2629, #161416);
+  border: 1px dashed rgb(255 255 255 / 0.22);
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  animation-duration: 450ms;
+  animation-delay: 1250ms;
+  animation-timing-function: cubic-bezier(0.3, 1.6, 0.4, 1);
+  animation-fill-mode: forwards;
+}
+.ig-half-l .ig-strap { right: 0; border-radius: 6px 2px 2px 6px; animation-name: ig-jolt-l; }
+.ig-half-r .ig-strap { left: 0; border-radius: 2px 6px 6px 2px; animation-name: ig-jolt-r; }
+.ig-stud {
+  flex: none;
+  width: calc(var(--ig-w) * 0.05);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f4f1f2, #8c8689 45%, #3b3739 100%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+.ig-plate {
+  flex: none;
+  width: calc(var(--ig-w) * 0.035);
+  height: 78%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #6f6a6d, #e9e5e7 50%, #6f6a6d);
+  animation: ig-click 260ms ease-out 750ms both, ig-unlock 700ms ease-out 1250ms forwards;
+}
+
+.ig-ring {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + var(--ig-w) * 0.07);
+  width: calc(var(--ig-w) * 0.3);
+  aspect-ratio: 1;
+  margin: calc(var(--ig-w) * -0.15) 0 0 calc(var(--ig-w) * -0.15);
+  border: 2px solid #ff3b3f;
+  border-radius: 50%;
+  opacity: 0;
+  animation: ig-ring 650ms cubic-bezier(0.2, 0.8, 0.3, 1) 1250ms forwards;
+}
+.ig-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 55%, rgb(255 40 50 / 0.55), transparent 38%);
+  opacity: 0;
+  animation: ig-flash 900ms ease-out 1200ms forwards;
+}
+.ig-mark,
+.ig-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #f5f1ea;
+  opacity: 0;
+  animation: ig-label 1650ms ease-out 150ms forwards;
+}
+.ig-mark {
+  top: calc(50% - var(--ig-w) * 0.52 - 3.6rem);
+  font-size: 2.6rem;
+  letter-spacing: 0.02em;
+}
+.ig-line {
+  top: calc(50% + var(--ig-w) * 0.52 + 1.2rem);
+  font-size: 0.7rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgb(245 241 234 / 0.6);
+}
+
+@keyframes ig-in-l {
+  from { transform: translateX(-60vw) rotate(-8deg); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes ig-in-r {
+  from { transform: translateX(60vw) rotate(8deg); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes ig-click {
+  0% { transform: scaleY(1); }
+  45% { transform: scaleY(1.35); box-shadow: 0 0 10px #fff; }
+  100% { transform: scaleY(1); }
+}
+@keyframes ig-unlock {
+  0% { background: linear-gradient(90deg, #6f6a6d, #e9e5e7 50%, #6f6a6d); }
+  30%, 100% { background: #ff3b3f; box-shadow: 0 0 12px #ff3b3f, 0 0 26px rgb(255 59 63 / 0.7); }
+}
+@keyframes ig-jolt-l {
+  0% { transform: none; }
+  25% { transform: translateX(2px); }
+  100% { transform: translateX(calc(var(--ig-w) * -0.06)) rotate(-6deg); }
+}
+@keyframes ig-jolt-r {
+  0% { transform: none; }
+  25% { transform: translateX(-2px); }
+  100% { transform: translateX(calc(var(--ig-w) * 0.06)) rotate(6deg); }
+}
+@keyframes ig-ring {
+  0% { opacity: 1; transform: scale(0.2); }
+  100% { opacity: 0; transform: scale(2.6); }
+}
+@keyframes ig-flash {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes ig-label {
+  0% { opacity: 0; transform: translateY(8px); }
+  20%, 80% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes ig-part-l { to { transform: translateX(-102%); } }
+@keyframes ig-part-r { to { transform: translateX(102%); } }
+@keyframes ig-gone { to { visibility: hidden; pointer-events: none; } }
+
 /* Hanging garments drift a little, like air moving through a shop */
 @keyframes sway {
   0%, 100% { transform: rotate(-0.7deg); }
