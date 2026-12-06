@@ -30,5 +30,5 @@ export const printMethodLabel: Record<PrintMethod, string> = {
 export function fitTitle(name: string, maxPx: number): string {
   const longest = Math.max(...name.split(/\s+/).map((w) => w.length), 1);
   // Archivo Black capitals average about 0.76em wide; keep a little slack.
-  return `min(${maxPx}px, ${(94 / (longest * 0.76)).toFixed(1)}cqw)`;
+  return `min(${maxPx / 16}rem, ${(94 / (longest * 0.76)).toFixed(1)}cqw)`;
 }

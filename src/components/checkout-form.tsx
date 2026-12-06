@@ -149,7 +149,7 @@ export function CheckoutForm() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold">{l.design.name}</span>
-                <span className="font-mono text-[11px] text-muted uppercase">
+                <span className="font-mono text-[0.6875rem] text-muted uppercase">
                   {variantLabel(l.design, l.colour, l.version, l.size)} · ×{l.qty}
                 </span>
               </span>
@@ -181,7 +181,7 @@ export function CheckoutForm() {
             sent anywhere yet.
           </Pending>
         )}
-        <p className="text-center font-mono text-[11px] text-muted uppercase">UPI · Cards · Netbanking · Wallets</p>
+        <p className="text-center font-mono text-[0.6875rem] text-muted uppercase">UPI · Cards · Netbanking · Wallets</p>
         <p className="text-center text-xs">
           <Link href="/bag" className="underline underline-offset-2">
             Edit bag
@@ -214,7 +214,7 @@ function Field({
     <label className="block">
       <span className="flex items-baseline justify-between gap-2">
         <span className="text-sm font-bold">{label}</span>
-        {hint && <span className="font-mono text-[10px] text-muted uppercase">{hint}</span>}
+        {hint && <span className="font-mono text-[0.625rem] text-muted uppercase">{hint}</span>}
       </span>
       {children}
       {error && (

@@ -7,7 +7,8 @@ import { themeVars, type Theme } from "@/lib/palette";
 import type { RackItem } from "@/lib/rack";
 
 /** Height of the sticky site header (announcement bar + nav + border). */
-const HEADER = 99;
+/** The sticky header's height (it grows on very large screens). */
+const headerHeight = () => document.querySelector("header")?.getBoundingClientRect().height ?? 99;
 /** Point in the hero's scroll where the rack has taken over the screen (step two). */
 const RACK_STEP = 0.62;
 
@@ -62,6 +63,7 @@ export function ThemedHero({
       const el = sectionRef.current;
       if (!el) return;
       const wide = window.matchMedia("(min-width: 768px)").matches;
+      const HEADER = headerHeight();
       const top = el.getBoundingClientRect().top + window.scrollY - HEADER;
       // The scene stays pinned until here; after it, the rest of the page scrolls in.
       const pinnedUntil = top + el.offsetHeight - (window.innerHeight - HEADER);
@@ -192,7 +194,7 @@ export function ThemedHero({
       style={{ ...themeVars(focus ?? mixed), backgroundColor: "#0c0b0d" } as CSSProperties}
     >
       <div
-        className={`relative pb-6 md:pb-0 ${reduce ? "" : "md:sticky md:top-[99px] md:h-[calc(100svh-99px)] md:overflow-clip"}`}
+        className={`relative pb-6 md:pb-0 ${reduce ? "" : "md:sticky md:top-[var(--header-h)] md:h-[calc(100svh-var(--header-h))] md:overflow-clip"}`}
       >
         {/* Top wash: neutral at rest, the picked hoodie's colours when one is in front */}
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
@@ -206,7 +208,7 @@ export function ThemedHero({
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,transparent_45%,rgb(0_0_0/0.55))]" />
         </div>
 
-        <div className="relative mx-auto max-w-6xl px-4 pt-6 md:px-6 md:pt-12">
+        <div className="relative mx-auto max-w-[105rem] px-4 pt-6 md:px-6 xl:px-10 md:pt-12">
           <motion.div ref={headRef} style={{ opacity: headOpacity, y: headY }}>
             {children}
           </motion.div>
@@ -219,7 +221,7 @@ export function ThemedHero({
             >
               {badge}
               {/* One coloured spotlight behind each hanger (desktop: lined up with the hoodies) */}
-              <div aria-hidden className="pointer-events-none absolute inset-x-0 top-6 -z-10 hidden h-[400px] md:block">
+              <div aria-hidden className="pointer-events-none absolute inset-x-0 top-6 -z-10 hidden h-[25rem] md:block">
                 {rackThemes.map((t, i) => {
                   const on = active === i;
                   return (
@@ -240,7 +242,7 @@ export function ThemedHero({
               {/* Phones: the rack scrolls, so the lights become one soft band of every colour */}
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-x-[-16px] top-16 -z-10 h-[260px] opacity-50 blur-[40px] md:hidden"
+                className="pointer-events-none absolute inset-x-[-16px] top-16 -z-10 h-[16.25rem] opacity-50 blur-[40px] md:hidden"
                 style={{
                   background: `linear-gradient(90deg, ${rackThemes.map((t, i) => `${t.glow1} ${Math.round((i / Math.max(n - 1, 1)) * 100)}%`).join(", ")})`,
                 }}
@@ -255,7 +257,7 @@ export function ThemedHero({
           <motion.p
             aria-hidden
             style={{ opacity: hintOpacity }}
-            className="pointer-events-none absolute inset-x-0 bottom-5 text-center font-mono text-[11px] tracking-[0.2em] uppercase opacity-70"
+            className="pointer-events-none absolute inset-x-0 bottom-5 text-center font-mono text-[0.6875rem] tracking-[0.2em] uppercase opacity-70"
           >
             Next: the drop ↓
           </motion.p>

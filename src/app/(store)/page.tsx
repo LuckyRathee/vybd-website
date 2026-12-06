@@ -44,7 +44,7 @@ export default async function HomePage() {
               <Chip>Drop 01 · Winter &apos;26</Chip>
             </span>
             <h1
-              className="mix mt-4 font-display text-[clamp(72px,19vw,150px)] leading-[0.84] tracking-[-0.02em] uppercase"
+              className="mix mt-4 font-display text-[clamp(4.5rem,19vw,9.375rem)] leading-[0.84] tracking-[-0.02em] uppercase"
               style={{ "--accent": "var(--t-accent)" } as CSSProperties}
             >
               <span className="intro-rise" style={d(80)}>
@@ -62,12 +62,12 @@ export default async function HomePage() {
           <div className="md:pb-3">
             <div className="flex items-center gap-3">
               <span className="intro-stamp" style={d(560)}>
-                <span className="wiggle inline-block -rotate-2 border-[3px] border-ink bg-red px-3 pt-1.5 pb-1 font-display text-[clamp(30px,7vw,46px)] leading-none text-white shadow-[4px_4px_0_var(--color-ink)]">
+                <span className="wiggle inline-block -rotate-2 border-[3px] border-ink bg-red px-3 pt-1.5 pb-1 font-display text-[clamp(1.875rem,7vw,2.875rem)] leading-none text-white shadow-[4px_4px_0_var(--color-ink)]">
                   350 GSM
                 </span>
               </span>
               <span className="intro-up" style={d(900)}>
-                <Scribble rotate={-8} tone="paper" className="text-[19px] md:text-2xl">
+                <Scribble rotate={-8} tone="paper" className="text-[1.1875rem] md:text-2xl">
                   heavy on
                   <br />
                   purpose
@@ -76,7 +76,7 @@ export default async function HomePage() {
             </div>
             <p
               style={d(650)}
-              className="intro-up mt-6 max-w-md font-mono text-[13px] leading-relaxed font-bold tracking-[0.04em] uppercase md:text-sm"
+              className="intro-up mt-6 max-w-md font-mono text-[0.8125rem] leading-relaxed font-bold tracking-[0.04em] uppercase md:text-sm"
             >
               Heavyweight hoodies with art that doesn&apos;t whisper.
             </p>
@@ -105,7 +105,7 @@ export default async function HomePage() {
       </div>
 
       {/* Designs */}
-      <section className="mx-auto max-w-6xl px-4 pt-16 md:px-6" aria-labelledby="designs-title">
+      <section className="mx-auto max-w-[105rem] px-4 pt-16 md:px-6 xl:px-10" aria-labelledby="designs-title">
         <div className="reveal flex items-end justify-between gap-4">
           <SectionTitle>
             <span id="designs-title">
@@ -148,7 +148,7 @@ export default async function HomePage() {
                     artClassName="w-[48%] drop-shadow-[0_18px_30px_rgba(0,0,0,0.55)] transition-transform duration-300 group-hover:scale-[1.05] group-hover:-rotate-2 md:w-[46%]"
                   />
                   {d.garmentType && (
-                    <span className="absolute top-3 left-3 rounded-md border-[2.5px] border-ink bg-paper px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
+                    <span className="absolute top-3 left-3 rounded-md border-[2.5px] border-ink bg-paper px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase">
                       {garmentTypeLabel[d.garmentType]}
                     </span>
                   )}
@@ -159,7 +159,7 @@ export default async function HomePage() {
 
                 <div className="relative flex min-w-0 flex-col justify-end gap-4 p-5 md:p-9">
                   <div className="@container">
-                    <p className="font-mono text-[11px] font-bold tracking-[0.08em] text-muted uppercase">
+                    <p className="font-mono text-[0.6875rem] font-bold tracking-[0.08em] text-muted uppercase">
                       No. 0{i + 1} · {d.colours.map((c) => c.name).join(" / ")} · 350 GSM
                     </p>
                     <h3
@@ -180,7 +180,7 @@ export default async function HomePage() {
                           <ProductVisual design={d} version={v.key} sizes="48px" artClassName="w-9" />
                         </span>
                       ))}
-                      <span className="ml-1 font-mono text-[11px] text-muted uppercase">2 versions</span>
+                      <span className="ml-1 font-mono text-[0.6875rem] text-muted uppercase">2 versions</span>
                     </div>
                   ) : d.colours.length > 1 ? (
                     <div className="flex items-center gap-1.5" aria-label={`${d.colours.length} colours`}>
@@ -192,7 +192,7 @@ export default async function HomePage() {
                           style={{ background: c.hex }}
                         />
                       ))}
-                      <span className="ml-1 font-mono text-[11px] text-muted uppercase">
+                      <span className="ml-1 font-mono text-[0.6875rem] text-muted uppercase">
                         {d.colours.length} colours
                       </span>
                     </div>
@@ -222,9 +222,9 @@ export default async function HomePage() {
         aria-label="Built heavy"
       >
         <div className="halftone pointer-events-none absolute inset-0 opacity-70" aria-hidden />
-        <div className="relative mx-auto flex max-w-6xl flex-col gap-6 px-4 py-16 md:flex-row md:items-center md:justify-between md:px-6 md:py-24">
+        <div className="relative mx-auto flex max-w-[105rem] flex-col gap-6 px-4 py-16 md:flex-row md:items-center md:justify-between md:px-6 xl:px-10 md:py-24">
           <h2
-            className="mix reveal font-display text-[clamp(64px,19vw,184px)] leading-[0.82] uppercase"
+            className="mix reveal font-display text-[clamp(4rem,19vw,11.5rem)] leading-[0.82] uppercase"
             style={accent("#0e0e0e")}
           >
             <span className="slide-l">No thin</span>
@@ -247,7 +247,7 @@ export default async function HomePage() {
       </section>
 
       {/* The build */}
-      <section className="relative mx-auto max-w-6xl px-4 pt-20 md:px-6" aria-labelledby="build-title">
+      <section className="relative mx-auto max-w-[105rem] px-4 pt-20 md:px-6 xl:px-10" aria-labelledby="build-title">
         <div className="reveal flex flex-wrap items-end gap-x-5 gap-y-2">
           <SectionTitle style={accent("#3550e0")}>
             <span id="build-title">
@@ -258,7 +258,7 @@ export default async function HomePage() {
             read the specs
           </Scribble>
         </div>
-        <p className="mt-3 max-w-xl text-[15px] leading-relaxed font-medium">
+        <p className="mt-3 max-w-xl text-[0.9375rem] leading-relaxed font-medium">
           Every VYBD hoodie starts from the same heavyweight base, cut relaxed and oversized, with the artwork printed
           or embroidered to suit the design.
         </p>
@@ -268,7 +268,7 @@ export default async function HomePage() {
       </section>
 
       {/* Details */}
-      <section className="mx-auto max-w-6xl px-4 pt-20 md:px-6" aria-labelledby="details-title">
+      <section className="mx-auto max-w-[105rem] px-4 pt-20 md:px-6 xl:px-10" aria-labelledby="details-title">
         <SectionTitle className="reveal" style={accent("#6a3be0")}>
           <span id="details-title">
             The <em>little</em> things

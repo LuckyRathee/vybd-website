@@ -22,8 +22,8 @@ export function SpecTiles({ design }: { design?: Design }) {
     <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
       {tiles.map((t) => (
         <li key={t.title} className="rounded-2xl border-[3px] border-ink bg-white px-4 py-3.5 shadow-hard-sm">
-          <p className="font-display text-[26px] leading-none uppercase">{t.title}</p>
-          <p className="mt-1.5 font-mono text-[11px] text-muted uppercase">{t.note}</p>
+          <p className="font-display text-[1.625rem] leading-none uppercase">{t.title}</p>
+          <p className="mt-1.5 font-mono text-[0.6875rem] text-muted uppercase">{t.note}</p>
         </li>
       ))}
     </ul>

@@ -21,7 +21,7 @@ export function BagButton() {
         <span
           key={count}
           aria-hidden
-          className="intro-pop absolute -top-2.5 -right-2.5 flex h-6 min-w-6 items-center justify-center rounded-full border-[2.5px] border-ink bg-red px-1 font-mono text-[11px] leading-none font-bold text-white"
+          className="intro-pop absolute -top-2.5 -right-2.5 flex h-6 min-w-6 items-center justify-center rounded-full border-[2.5px] border-ink bg-red px-1 font-mono text-[0.6875rem] leading-none font-bold text-white"
         >
           {count > 99 ? "99+" : count}
         </span>

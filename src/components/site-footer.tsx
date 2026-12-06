@@ -4,7 +4,7 @@ import { Logo } from "@/components/site-header";
 export function SiteFooter() {
   return (
     <footer className="mt-20 border-t-[3px] border-ink bg-ink text-paper">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-6">
+      <div className="mx-auto grid max-w-[105rem] gap-10 px-4 py-12 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-6 xl:px-10">
         <div>
           <Logo className="text-paper [&>span]:border-paper" />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-paper/75">
@@ -41,12 +41,12 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="overflow-hidden px-4 md:px-6" aria-hidden>
-        <span className="outline-text block text-center font-logo text-[31vw] leading-[0.78] text-paper/25 md:text-[300px]">
+        <span className="outline-text block text-center font-logo text-[31vw] leading-[0.78] text-paper/25 md:text-[18.75rem]">
           VYBD
         </span>
       </div>
       <div className="border-t border-paper/15">
-        <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-paper/55 md:px-6">© VYBD. All rights reserved.</p>
+        <p className="mx-auto max-w-[105rem] px-4 py-5 text-xs text-paper/55 md:px-6 xl:px-10">© VYBD. All rights reserved.</p>
       </div>
     </footer>
   );

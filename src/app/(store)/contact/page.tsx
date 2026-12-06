@@ -42,7 +42,7 @@ export default function ContactPage() {
         <ul className="grid gap-3 sm:grid-cols-3">
           {["Email", "WhatsApp", "Hours"].map((label) => (
             <li key={label} className="rounded-2xl border-[3px] border-ink bg-white p-4 shadow-hard-sm">
-              <p className="font-mono text-[11px] font-bold text-muted uppercase">{label}</p>
+              <p className="font-mono text-[0.6875rem] font-bold text-muted uppercase">{label}</p>
               <p className="mt-1">
                 <Pending q="Q19" inline>to be added</Pending>
               </p>

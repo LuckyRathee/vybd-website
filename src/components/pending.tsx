@@ -24,7 +24,7 @@ export function Pending({
   }
   return (
     <div className="rounded-2xl border-[3px] border-dashed border-ink/40 bg-white/60 p-4">
-      <p className="font-mono text-[11px] font-bold text-muted uppercase">
+      <p className="font-mono text-[0.6875rem] font-bold text-muted uppercase">
         To be confirmed{question ? ` · ${question}` : ""}
       </p>
       <div className="mt-1.5 text-sm leading-relaxed text-ink/80">{children}</div>

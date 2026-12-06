@@ -151,7 +151,7 @@ export function HoodieRack({
             if (pointerType.current === "mouse") setActive(null);
             last.current = null;
           }}
-          className="relative mx-auto h-[290px] md:h-[330px]"
+          className="relative mx-auto h-[18.125rem] md:h-[20.625rem]"
           style={{ minWidth: `${items.length * 104}px` }}
           aria-label="Hoodie rack"
           role="list"
@@ -187,7 +187,7 @@ export function HoodieRack({
                 style={{
                   // Inset from the rail ends so the outermost hoodies aren't clipped.
                   left: `${7 + ((i + 0.5) / items.length) * 86}%`,
-                  width: `clamp(120px, ${(100 / items.length) * 1.45}%, 230px)`,
+                  width: `clamp(7.5rem, ${(100 / items.length) * 1.45}%, 14.375rem)`,
                   zIndex: isActive ? 50 : 20 - dist,
                 }}
               >

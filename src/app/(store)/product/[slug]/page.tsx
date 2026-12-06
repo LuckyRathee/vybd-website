@@ -37,7 +37,7 @@ export default function ProductPage({ params }: PageProps<"/product/[slug]">) {
 
 function ProductSkeleton() {
   return (
-    <div className="mx-auto max-w-6xl px-4 md:px-6 md:pt-10" aria-busy="true">
+    <div className="mx-auto max-w-[105rem] px-4 md:px-6 xl:px-10 md:pt-10" aria-busy="true">
       <div className="grid gap-6 md:grid-cols-[1.1fr_1fr] md:gap-10">
         <div className="-mx-4 aspect-square bg-ink md:mx-0 md:aspect-[4/5] md:rounded-3xl" />
         <div className="space-y-4">
@@ -72,7 +72,7 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
   return (
     <>
       <ProductBuy design={design} />
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
+      <div className="mx-auto max-w-[105rem] px-4 md:px-6 xl:px-10">
         <section className="pt-10 md:pt-16" aria-labelledby="build-title">
           <SectionTitle>
             <span id="build-title">

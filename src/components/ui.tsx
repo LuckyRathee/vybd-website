@@ -10,7 +10,7 @@ const variantClass: Record<Variant, string> = {
 };
 
 const buttonBase =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-[14px] border-[3px] border-ink px-5 font-bold tracking-wide uppercase text-[15px] whitespace-nowrap shadow-hard transition-[transform,box-shadow] duration-100 active:translate-x-[3px] active:translate-y-[3px] active:shadow-hard-sm disabled:cursor-not-allowed disabled:opacity-60 disabled:active:translate-x-0 disabled:active:translate-y-0 disabled:active:shadow-hard";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-[14px] border-[3px] border-ink px-5 font-bold tracking-wide uppercase text-[0.9375rem] whitespace-nowrap shadow-hard transition-[transform,box-shadow] duration-100 active:translate-x-[3px] active:translate-y-[3px] active:shadow-hard-sm disabled:cursor-not-allowed disabled:opacity-60 disabled:active:translate-x-0 disabled:active:translate-y-0 disabled:active:shadow-hard";
 
 export function ButtonLink({
   variant = "primary",
@@ -49,7 +49,7 @@ export function Sticker({
   return (
     <span
       style={{ transform: `rotate(${rotate}deg)` }}
-      className={`inline-block border-[3px] border-ink px-3 py-1 font-display text-[15px] tracking-[0.03em] whitespace-nowrap uppercase shadow-hard-sm ${tones[tone]} ${className}`}
+      className={`inline-block border-[3px] border-ink px-3 py-1 font-display text-[0.9375rem] tracking-[0.03em] whitespace-nowrap uppercase shadow-hard-sm ${tones[tone]} ${className}`}
     >
       {children}
     </span>
@@ -59,7 +59,7 @@ export function Sticker({
 export function Chip({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <span
-      className={`inline-block rounded-full border-[2.5px] border-ink bg-white px-3 py-0.5 font-mono text-[11px] font-bold tracking-[0.06em] uppercase ${className}`}
+      className={`inline-block rounded-full border-[2.5px] border-ink bg-white px-3 py-0.5 font-mono text-[0.6875rem] font-bold tracking-[0.06em] uppercase ${className}`}
     >
       {children}
     </span>
@@ -99,7 +99,7 @@ export function Ticker({
   );
   return (
     <div
-      className={`overflow-hidden border-y-[3px] border-ink ${tone === "red" ? "bg-red" : "bg-ink"} py-2.5 font-display text-[22px] tracking-[0.02em] text-paper uppercase ${className}`}
+      className={`overflow-hidden border-y-[3px] border-ink ${tone === "red" ? "bg-red" : "bg-ink"} py-2.5 font-display text-[1.375rem] tracking-[0.02em] text-paper uppercase ${className}`}
     >
       <div className={`flex w-max ${reverse ? "animate-[ticker-rev_32s_linear_infinite]" : "animate-ticker"}`}>
         {row(false)}
@@ -123,7 +123,7 @@ export function SectionTitle({
   return (
     <h2
       style={style}
-      className={`mix font-display text-[40px] leading-[0.95] tracking-[0.005em] uppercase md:text-6xl ${className}`}
+      className={`mix font-display text-[2.5rem] leading-[0.95] tracking-[0.005em] uppercase md:text-6xl ${className}`}
     >
       {children}
     </h2>

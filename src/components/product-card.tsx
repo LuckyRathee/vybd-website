@@ -27,7 +27,7 @@ export function ProductCard({ design, tilt = 0 }: { design: Design; tilt?: numbe
           artClassName="w-[68%] drop-shadow-[0_16px_26px_rgba(0,0,0,0.55)] transition-transform duration-300 group-hover:scale-[1.05] group-hover:-rotate-2"
         />
         {design.garmentType && (
-          <span className="absolute top-3 left-3 rounded-md border-[2.5px] border-ink bg-paper px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
+          <span className="absolute top-3 left-3 rounded-md border-[2.5px] border-ink bg-paper px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase">
             {garmentTypeLabel[design.garmentType]}
           </span>
         )}
@@ -39,10 +39,10 @@ export function ProductCard({ design, tilt = 0 }: { design: Design; tilt?: numbe
       </Stage>
       <div className="flex items-end justify-between gap-3 px-4 pt-3 pb-4">
         <div>
-          <h3 className="font-display text-[30px] leading-[0.9] tracking-[0.005em] uppercase">
+          <h3 className="font-display text-[1.875rem] leading-[0.9] tracking-[0.005em] uppercase">
             {design.name}
           </h3>
-          <p className="mt-1.5 font-mono text-[11px] text-muted uppercase">
+          <p className="mt-1.5 font-mono text-[0.6875rem] text-muted uppercase">
             {[
               design.colours.length > 1 ? `${design.colours.length} colours` : design.colour.name,
               design.hasVersions ? "2 artwork versions" : null,
@@ -54,7 +54,7 @@ export function ProductCard({ design, tilt = 0 }: { design: Design; tilt?: numbe
         <p className="font-mono text-sm font-bold whitespace-nowrap">
           {formatPrice(design.price)}
           {pairPrice(design) !== null && (
-            <span className="block text-[10px] font-bold text-red">pair {formatPrice(pairPrice(design))}</span>
+            <span className="block text-[0.625rem] font-bold text-red">pair {formatPrice(pairPrice(design))}</span>
           )}
         </p>
       </div>

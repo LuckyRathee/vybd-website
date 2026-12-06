@@ -64,6 +64,16 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /* Sticky header: 2rem announcement + 4rem bar + 3px rule */
+    --header-h: calc(6rem + 3px);
+  }
+
+  /* Big monitors: grow the whole layout with the screen instead of leaving a
+     narrow strip in the middle (16px at 1800px wide, about 23px at 2560px). */
+  @media (min-width: 1800px) {
+    html {
+      font-size: calc(100vw / 112.5);
+    }
   }
 
   body {

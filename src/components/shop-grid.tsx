@@ -21,11 +21,11 @@ export function ShopGrid({
   active?: GarmentType;
 }) {
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8 md:px-6 md:pt-14">
-      <h1 className="mix font-display text-[clamp(52px,15vw,104px)] leading-[0.88] tracking-[0.005em] uppercase">
+    <div className="mx-auto max-w-[105rem] px-4 pt-8 md:px-6 xl:px-10 md:pt-14">
+      <h1 className="mix font-display text-[clamp(3.25rem,15vw,6.5rem)] leading-[0.88] tracking-[0.005em] uppercase">
         {title}
       </h1>
-      <p className="mt-3 max-w-lg text-[15px] font-medium">{intro}</p>
+      <p className="mt-3 max-w-lg text-[0.9375rem] font-medium">{intro}</p>
       <p className="mt-2 font-mono text-xs font-bold text-muted uppercase">
         {String(designs.length).padStart(2, "0")} {designs.length === 1 ? "design" : "designs"}
       </p>
@@ -51,7 +51,7 @@ export function ShopGrid({
           Nothing here yet. New styles land with the next drop.
         </p>
       ) : (
-        <div className="mt-8 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {designs.map((d, i) => (
             <ProductCard key={d.slug} design={d} tilt={[-1.2, 1, 0.8, -0.9][i % 4]} />
           ))}

@@ -14,7 +14,7 @@ const nav = [
 export function Logo({ className = "" }: { className?: string }) {
   // Text wordmark until the final logo file is supplied (docs/12, Q1).
   return (
-    <span className={`font-logo text-[28px] leading-none tracking-[0.005em] ${className}`}>
+    <span className={`font-logo text-[1.75rem] leading-none tracking-[0.005em] ${className}`}>
       VYBD
       <span className="ml-1 inline-block size-2.5 rounded-full border-[2.5px] border-ink bg-red align-baseline" />
     </span>
@@ -25,11 +25,11 @@ export async function SiteHeader() {
   const { announcement } = await getSiteSettings();
   return (
     <header className="sticky top-0 z-[65]">
-      <div className="flex h-8 items-center justify-center bg-ink px-4 text-[11px] font-bold tracking-[0.12em] text-paper uppercase">
+      <div className="flex h-8 items-center justify-center bg-ink px-4 text-[0.6875rem] font-bold tracking-[0.12em] text-paper uppercase">
         {announcement} <span className="mx-2 text-red">✦</span> Winter hoodies
       </div>
       <div className="border-b-[3px] border-ink bg-paper">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-6">
+        <div className="mx-auto flex h-16 max-w-[105rem] items-center justify-between px-4 md:px-6 xl:px-10">
           <Link href="/" aria-label="VYBD home" className="-my-2 py-2">
             <Logo />
           </Link>

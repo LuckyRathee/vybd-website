@@ -34,7 +34,7 @@ export function BagLines({ onNavigate }: { onNavigate?: () => void }) {
                   >
                     {l.design.name}
                   </Link>
-                  <p className="mt-1 font-mono text-[11px] text-muted uppercase">
+                  <p className="mt-1 font-mono text-[0.6875rem] text-muted uppercase">
                     {variantLabel(l.design, l.colour, l.version, l.size)}
                   </p>
                 </div>
@@ -72,7 +72,7 @@ export function BagLines({ onNavigate }: { onNavigate?: () => void }) {
                 <button
                   type="button"
                   onClick={() => remove(key)}
-                  className="-my-3 py-3 font-mono text-[11px] font-bold uppercase underline underline-offset-2 hover:text-red"
+                  className="-my-3 py-3 font-mono text-[0.6875rem] font-bold uppercase underline underline-offset-2 hover:text-red"
                 >
                   Remove
                 </button>

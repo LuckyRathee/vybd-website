@@ -115,11 +115,11 @@ export function ProductBuy({ design }: { design: Design }) {
       {/* Backdrop: colour lights and the hoodies themselves, huge and blurred */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         <div
-          className="glow-blob top-[-10%] left-[-10%] size-[60vw] max-w-[720px]"
+          className="glow-blob top-[-10%] left-[-10%] size-[60vw] max-w-[45rem]"
           style={{ background: "var(--t-glow1)" }}
         />
         <div
-          className="glow-blob right-[-12%] bottom-[-15%] size-[55vw] max-w-[680px]"
+          className="glow-blob right-[-12%] bottom-[-15%] size-[55vw] max-w-[42.5rem]"
           style={{ background: "var(--t-glow2)", animationDelay: "-8s" }}
         />
         {backdrop.map((p, i) => (
@@ -139,7 +139,7 @@ export function ProductBuy({ design }: { design: Design }) {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgb(0_0_0/0.45))]" />
       </div>
 
-      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 pt-4 pb-10 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-10 md:px-6 md:pt-10 md:pb-16">
+      <div className="mx-auto grid max-w-[105rem] grid-cols-[minmax(0,1fr)] gap-6 px-4 pt-4 pb-10 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-10 md:px-6 xl:px-10 md:pt-10 md:pb-16">
         {/* Gallery */}
         <div className="md:sticky md:top-28 md:self-start">
           <div className="relative flex aspect-square items-center justify-center md:aspect-[4/5]">
@@ -163,7 +163,7 @@ export function ProductBuy({ design }: { design: Design }) {
               />
             )}
             {choice && (
-              <span className="glass absolute top-2 left-2 rounded-full px-3 py-1 font-mono text-[11px] font-bold uppercase">
+              <span className="glass absolute top-2 left-2 rounded-full px-3 py-1 font-mono text-[0.6875rem] font-bold uppercase">
                 {choice}
               </span>
             )}
@@ -204,7 +204,7 @@ export function ProductBuy({ design }: { design: Design }) {
 
           {design.colours.length > 1 && (
             <fieldset className="mt-6">
-              <legend className="font-mono text-[11px] font-bold uppercase">
+              <legend className="font-mono text-[0.6875rem] font-bold uppercase">
                 Colour · <span className="text-paper/70">{colour}</span>
               </legend>
               <div className="mt-2 flex flex-wrap gap-3">
@@ -231,7 +231,7 @@ export function ProductBuy({ design }: { design: Design }) {
 
           {design.hasVersions && (
             <fieldset className="mt-6">
-              <legend className="font-mono text-[11px] font-bold uppercase">Version</legend>
+              <legend className="font-mono text-[0.6875rem] font-bold uppercase">Version</legend>
               <div className="mt-2 grid grid-cols-2 gap-3">
                 {design.versions.map((v) => {
                   const on = v.key === version;
@@ -266,7 +266,7 @@ export function ProductBuy({ design }: { design: Design }) {
 
           <fieldset className="mt-6">
             <div className="flex items-baseline justify-between">
-              <legend className="font-mono text-[11px] font-bold uppercase">Size</legend>
+              <legend className="font-mono text-[0.6875rem] font-bold uppercase">Size</legend>
               <span className="-rotate-2 font-marker text-sm text-[var(--t-accent)]">runs big, by design</span>
             </div>
             <SizeRow
@@ -304,7 +304,7 @@ export function ProductBuy({ design }: { design: Design }) {
                     The other version. Its artwork lines up with this one when worn side by side.
                   </p>
                   {pairSaving(design) > 0 && (
-                    <p className="mt-1 font-mono text-[11px] font-bold text-[var(--t-accent)] uppercase">
+                    <p className="mt-1 font-mono text-[0.6875rem] font-bold text-[var(--t-accent)] uppercase">
                       Both for {formatPrice(pairPrice(design))} · save {formatPrice(pairSaving(design))}
                     </p>
                   )}
@@ -338,7 +338,7 @@ export function ProductBuy({ design }: { design: Design }) {
                 </button>
               </div>
               {priced && (!size || !otherSize) && (
-                <p className="mt-2 text-[11px] text-paper/70">
+                <p className="mt-2 text-[0.6875rem] text-paper/70">
                   To add both, pick a size for {current.label} above and for {other.label} here.
                 </p>
               )}
