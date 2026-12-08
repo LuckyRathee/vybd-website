@@ -1,0 +1,123 @@
+import { notFound } from "next/navigation";
+import { ClearAttention, OrderControls } from "@/components/admin/order-controls";
+import { PageHeader, Panel, rupees, StatusPill } from "@/components/admin/ui";
+import { requireAdmin } from "@/lib/admin/auth";
+import { db } from "@/lib/supabase/admin";
+
+export const instant = false;
+
+const when = (t: string | null) =>
+  t ? new Date(t).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }) : null;
+
+export default async function AdminOrderPage({ params }: PageProps<"/admin/orders/[id]">) {
+  const staff = await requireAdmin();
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+
+  const { data: o } = await db()
+    .from("orders")
+    .select(
+      "*, order_lines(design_name, version_label, colour_name, size, quantity, unit_price, sku), payments(gateway_order_id, gateway_payment_id, status, method, amount, refund_reference)",
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (!o) notFound();
+
+  type L = { design_name: string; version_label: string; colour_name: string; size: string; quantity: number; unit_price: number; sku: string };
+  type P = { gateway_order_id: string; gateway_payment_id: string | null; status: string; method: string | null; amount: number; refund_reference: string | null };
+  const lines = o.order_lines as L[];
+  const payments = o.payments as P[];
+
+  const timeline = [
+    ["Placed", o.created_at],
+    ["Paid", o.paid_at],
+    ["Packed", o.packed_at],
+    ["Shipped", o.shipped_at],
+    ["Delivered", o.delivered_at],
+    ["Cancelled", o.cancelled_at],
+    ["Refunded", o.refunded_at],
+  ].filter(([, t]) => t) as [string, string][];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title={<span className="font-mono">{o.number}</span>} sub={<StatusPill status={o.status} />} />
+
+      {o.attention && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[3px] border-red bg-red/10 p-4 font-bold text-red">
+          <span>⚠ {o.attention}</span>
+          <ClearAttention id={o.id} />
+        </div>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <div className="space-y-6">
+          <Panel title="Items">
+            <ul className="space-y-3">
+              {lines.map((l) => (
+                <li key={l.sku} className="flex justify-between gap-3 text-sm">
+                  <span>
+                    <span className="font-bold">{l.design_name}</span> ×{l.quantity}
+                    <span className="block font-mono text-xs text-muted uppercase">
+                      {[l.colour_name, l.version_label, `Size ${l.size}`].filter(Boolean).join(" · ")} · {l.sku}
+                    </span>
+                  </span>
+                  <span className="font-mono">{rupees(l.unit_price * l.quantity)}</span>
+                </li>
+              ))}
+            </ul>
+            <dl className="mt-4 space-y-1 border-t-[2px] border-ink/10 pt-3 font-mono text-sm">
+              <div className="flex justify-between"><dt>Subtotal</dt><dd>{rupees(o.subtotal)}</dd></div>
+              {o.discount > 0 && <div className="flex justify-between"><dt>Pair price</dt><dd>−{rupees(o.discount)}</dd></div>}
+              <div className="flex justify-between"><dt>Shipping</dt><dd>{o.shipping_fee ? rupees(o.shipping_fee) : "Free"}</dd></div>
+              <div className="flex justify-between font-bold"><dt>Total</dt><dd>{rupees(o.total)}</dd></div>
+            </dl>
+          </Panel>
+          <OrderControls id={o.id} status={o.status} isOwner={staff.role === "owner"} />
+        </div>
+
+        <div className="space-y-6">
+          <Panel title="Customer">
+            <p className="font-bold">{o.customer_name}</p>
+            <p className="text-sm">
+              <a className="underline" href={`tel:+91${o.phone}`}>+91 {o.phone}</a>
+              <br />
+              <a className="underline" href={`mailto:${o.email}`}>{o.email}</a>
+            </p>
+            <p className="mt-3 text-sm">
+              {o.ship_line1}
+              {o.ship_line2 && <><br />{o.ship_line2}</>}
+              <br />
+              {o.ship_city}, {o.ship_state} {o.ship_pincode}
+            </p>
+            {o.tracking_number && (
+              <p className="mt-3 font-mono text-sm">{o.courier} · {o.tracking_number}</p>
+            )}
+          </Panel>
+          <Panel title="Payment">
+            {payments.length === 0 ? (
+              <p className="text-sm text-muted">No payment started.</p>
+            ) : (
+              payments.map((p) => (
+                <dl key={p.gateway_order_id} className="space-y-1 font-mono text-xs">
+                  <div className="flex justify-between gap-2"><dt>Status</dt><dd className="font-bold uppercase">{p.status}</dd></div>
+                  <div className="flex justify-between gap-2"><dt>Method</dt><dd>{p.method ?? "—"}</dd></div>
+                  <div className="flex justify-between gap-2"><dt>Amount</dt><dd>{rupees(p.amount)}</dd></div>
+                  <div className="flex justify-between gap-2"><dt>Payment</dt><dd className="break-all">{p.gateway_payment_id ?? "—"}</dd></div>
+                  <div className="flex justify-between gap-2"><dt>Razorpay order</dt><dd className="break-all">{p.gateway_order_id}</dd></div>
+                  {p.refund_reference && <div className="flex justify-between gap-2"><dt>Refund</dt><dd>{p.refund_reference}</dd></div>}
+                </dl>
+              ))
+            )}
+          </Panel>
+          <Panel title="Timeline">
+            <ul className="space-y-1 font-mono text-xs">
+              {timeline.map(([label, t]) => (
+                <li key={label} className="flex justify-between"><span className="uppercase">{label}</span><span>{when(t)}</span></li>
+              ))}
+            </ul>
+          </Panel>
+        </div>
+      </div>
+    </div>
+  );
+}

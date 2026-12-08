@@ -1,24 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, useState, type ReactNode } from "react";
+import { confirmPayment, startPayment, type StartResult } from "@/app/(store)/checkout/actions";
 import { BagSummary, EmptyBag } from "@/components/bag-lines";
 import { useBag } from "@/components/bag-provider";
 import { findPhoto, ProductVisual } from "@/components/product-visual";
 import { Pending } from "@/components/pending";
 import { Button } from "@/components/ui";
-import { INDIAN_STATES, validateCheckout, type CheckoutDetails, type FieldErrors } from "@/lib/address";
+import { INDIAN_STATES, normalisePhone, validateCheckout, type CheckoutDetails, type FieldErrors } from "@/lib/address";
 import { lineKey } from "@/lib/bag";
 import { stageTone, variantLabel } from "@/lib/design-helpers";
 import { formatPrice } from "@/lib/format";
-
-/**
- * Payments go live only when both of these exist (docs/07):
- * - Razorpay test keys on the server
- * - the order database, so every payment has an order and reserved stock
- * Until then the details are validated but nothing is sent anywhere.
- */
-const PAYMENTS_READY = false;
+import { PAY_LOGO } from "@/lib/pay-logo";
+import { shippingFor, type ShippingRule } from "@/lib/pricing";
 
 const empty: CheckoutDetails = {
   name: "",
@@ -31,13 +27,57 @@ const empty: CheckoutDetails = {
   pincode: "",
 };
 
-export function CheckoutForm() {
-  const { lines, subtotal } = useBag();
+type Opened = Extract<StartResult, { ok: true }> & { fingerprint: string };
+
+/* Razorpay's hosted payment sheet (docs/07): card and UPI details go straight to Razorpay. */
+type RazorpayResponse = { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string };
+type RazorpaySheet = { open: () => void; on: (event: "payment.failed", cb: () => void) => void };
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpaySheet;
+  }
+}
+
+let scriptPromise: Promise<boolean> | null = null;
+function loadRazorpay(): Promise<boolean> {
+  if (window.Razorpay) return Promise.resolve(true);
+  scriptPromise ??= new Promise((resolve) => {
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.async = true;
+    s.onload = () => resolve(true);
+    s.onerror = () => {
+      scriptPromise = null;
+      resolve(false);
+    };
+    document.body.appendChild(s);
+  });
+  return scriptPromise;
+}
+
+/** Keep at least this long on an order before reopening it, so a payment can't land after it expires. */
+type Stage = "opening" | "confirming" | "done" | null;
+
+const MIN_LEFT_MS = 3 * 60 * 1000;
+
+function msLeft(expiresAt: string) {
+  return Date.parse(expiresAt) - Date.now();
+}
+
+export function CheckoutForm({ shipping, paymentsReady }: { shipping: ShippingRule; paymentsReady: boolean }) {
+  const router = useRouter();
+  const { lines, total, clear } = useBag();
   const [details, setDetails] = useState(empty);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [checked, setChecked] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [stage, setStage] = useState<Stage>(null);
+  const [message, setMessage] = useState<{ tone: "info" | "error"; text: string } | null>(null);
+  const opened = useRef<Opened | null>(null);
 
   if (lines.length === 0) {
+    // The bag empties the moment a payment is confirmed; keep the overlay up until the order page opens.
+    if (stage) return <PayOverlay stage={stage} />;
     return (
       <div className="mt-8 max-w-md">
         <EmptyBag />
@@ -45,27 +85,119 @@ export function CheckoutForm() {
     );
   }
 
+  const shippingFee = total === null ? null : shippingFor(total, shipping);
+  const toPay = total === null ? null : total + (shippingFee ?? 0);
+
   const set = (k: keyof CheckoutDetails) => (e: { target: { value: string } }) => {
     const next = { ...details, [k]: e.target.value };
     setDetails(next);
     if (checked) setErrors(validateCheckout(next));
   };
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     const found = validateCheckout(details);
     setErrors(found);
     setChecked(true);
+    setMessage(null);
     if (Object.keys(found).length > 0) {
-      const first = document.querySelector<HTMLElement>("[aria-invalid='true']");
-      first?.focus();
+      document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
+      return;
+    }
+    if (!paymentsReady) return;
+
+    setBusy(true);
+    setStage("opening");
+    try {
+      if (!(await loadRazorpay()) || !window.Razorpay) {
+        setMessage({ tone: "error", text: "The payment window could not load. Check your connection and try again." });
+        return;
+      }
+      const bag = lines.map(({ slug, colour, version, size, qty }) => ({ slug, colour, version, size, qty }));
+      const fingerprint = JSON.stringify([bag, details]);
+
+      // Reopen the same order after a closed or failed sheet, while it still has time left.
+      let order = opened.current;
+      if (!order || order.fingerprint !== fingerprint || msLeft(order.expiresAt) < MIN_LEFT_MS) {
+        const res = await startPayment(bag, details);
+        if (!res.ok) {
+          if (res.fieldErrors) setErrors(res.fieldErrors);
+          setMessage({ tone: "error", text: res.error });
+          return;
+        }
+        order = { ...res, fingerprint };
+        opened.current = order;
+      }
+      openSheet(order, lines.reduce((n, l) => n + l.qty, 0));
+    } catch {
+      setMessage({ tone: "error", text: "Something went wrong. Nothing was charged. Try again." });
+    } finally {
+      setBusy(false);
+      setStage((s) => (s === "opening" ? null : s));
     }
   }
 
-  const valid = checked && Object.keys(errors).length === 0;
+  function openSheet(order: Opened, count: number) {
+    const secondsLeft = Math.floor(msLeft(order.expiresAt) / 1000) - 90;
+    const sheet = new window.Razorpay!({
+      key: order.keyId,
+      order_id: order.gatewayOrderId,
+      amount: order.amount,
+      currency: "INR",
+      name: "VYBD",
+      description: `${count} ${count === 1 ? "hoodie" : "hoodies"} · Order ${order.number}`,
+      image: PAY_LOGO,
+      prefill: { name: details.name, email: details.email, contact: `+91${normalisePhone(details.phone) ?? ""}` },
+      notes: { order_number: order.number },
+      theme: { color: "#c4161c", backdrop_color: "rgba(14, 14, 14, 0.82)" },
+      // UPI first (how most people pay in India); EMI and pay-later are left out for hoodie-sized amounts.
+      config: {
+        display: {
+          blocks: {
+            upi: { name: "Pay with UPI", instruments: [{ method: "upi" }] },
+            other: {
+              name: "Cards, netbanking & wallets",
+              instruments: [{ method: "card" }, { method: "netbanking" }, { method: "wallet" }],
+            },
+          },
+          sequence: ["block.upi", "block.other"],
+          preferences: { show_default_blocks: false },
+        },
+      },
+      timeout: Math.max(60, secondsLeft),
+      handler: async (r: RazorpayResponse) => {
+        setBusy(true);
+        setMessage(null);
+        setStage("confirming");
+        const res = await confirmPayment(order.orderId, order.accessKey, r.razorpay_payment_id, r.razorpay_signature);
+        if (res.ok) {
+          setStage("done");
+          opened.current = null;
+          clear();
+          router.push(`/order/${res.number}?k=${res.accessKey}`);
+        } else {
+          setBusy(false);
+          setStage(null);
+          setMessage({ tone: "error", text: res.error });
+        }
+      },
+      modal: {
+        ondismiss: () =>
+          setMessage((m) =>
+            m?.tone === "info" ? m : { tone: "info", text: "Payment not completed. Your details are kept; pay when you're ready." },
+          ),
+      },
+    });
+    sheet.on("payment.failed", () =>
+      setMessage({ tone: "error", text: "That payment didn't go through. Nothing was charged. Try again or use another method." }),
+    );
+    sheet.open();
+  }
 
   return (
-    <form noValidate onSubmit={submit} className="mt-8 grid gap-8 md:grid-cols-[1.35fr_1fr]">
+    <form noValidate onSubmit={submit} aria-busy={busy} className="mt-8 grid gap-8 md:grid-cols-[1.35fr_1fr]">
+      {stage && <PayOverlay stage={stage} />}
       <div className="space-y-8">
         <fieldset className="space-y-4">
           <legend className="font-mono text-xs font-bold uppercase">01 · Contact</legend>
@@ -160,28 +292,22 @@ export function CheckoutForm() {
           ))}
         </ul>
         <div className="border-t-[2.5px] border-dashed border-ink/25 pt-4">
-          <BagSummary />
-          <Pending q="Q15">The shipping fee and any free-shipping threshold are added here once they are set.</Pending>
+          <BagSummary shippingFee={shippingFee} />
         </div>
 
-        <Button type="submit" className="w-full">
-          {valid ? "Details look good ✓" : "Check details"}
+        <Button type="submit" className="w-full" variant="dark" disabled={busy || toPay === null}>
+          {busy ? "Opening secure payment…" : paymentsReady ? `Pay ${formatPrice(toPay)} →` : "Check details"}
         </Button>
-        <Button
-          type="button"
-          disabled={!PAYMENTS_READY || !valid || subtotal === null}
-          className="w-full"
-          variant="dark"
-        >
-          Pay with Razorpay →
-        </Button>
-        {!PAYMENTS_READY && (
-          <Pending>
-            Payments switch on once the Razorpay test keys and the order database are connected. Nothing on this page is
-            sent anywhere yet.
-          </Pending>
+        {message && (
+          <p
+            role={message.tone === "error" ? "alert" : "status"}
+            className={`rounded-xl border-[2.5px] px-3 py-2 text-sm font-bold ${message.tone === "error" ? "border-red bg-red/10 text-red" : "border-ink bg-paper"}`}
+          >
+            {message.text}
+          </p>
         )}
-        <p className="text-center font-mono text-[0.6875rem] text-muted uppercase">UPI · Cards · Netbanking · Wallets</p>
+        {!paymentsReady && <Pending>Payments are not switched on yet. Nothing on this page is sent anywhere.</Pending>}
+        <TrustStrip />
         <p className="text-center text-xs">
           <Link href="/bag" className="underline underline-offset-2">
             Edit bag
@@ -230,4 +356,55 @@ function Field({
 function thumbBg(l: { design: Parameters<typeof findPhoto>[0]; version: "a" | "b"; colour: string }) {
   const photo = !!findPhoto(l.design, "front", l.version, l.colour);
   return stageTone(l.design, l.colour, photo) === "light" ? "bg-[#e6dfd1]" : "bg-ink";
+}
+
+const STAGES = {
+  opening: { title: "Locking it in", line: "Holding your hoodies and opening secure payment…" },
+  confirming: { title: "Confirming", line: "Payment received. Checking it with Razorpay. Don't close this page." },
+  done: { title: "Paid.", line: "It's yours. Opening your order…" },
+} as const;
+
+/** Full-screen VYBD moment before the payment sheet opens and after it closes. */
+function PayOverlay({ stage }: { stage: Exclude<Stage, null> }) {
+  const s = STAGES[stage];
+  return (
+    <div
+      role="status"
+      aria-live="assertive"
+      className="pay-overlay fixed inset-0 z-[95] flex flex-col items-center justify-center gap-6 bg-ink/90 px-6 text-center text-paper backdrop-blur-sm"
+    >
+      <span className={`pay-badge relative flex size-24 items-center justify-center ${stage === "done" ? "is-done" : ""}`}>
+        <span aria-hidden className="pay-ring absolute inset-0 rounded-full border-[5px] border-paper/20 border-t-red" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={PAY_LOGO} alt="" className="size-14" />
+      </span>
+      <p className="font-display text-5xl leading-none uppercase">{s.title}</p>
+      <p className="max-w-xs font-mono text-xs tracking-wide uppercase opacity-80">{s.line}</p>
+    </div>
+  );
+}
+
+/** Reassurance under the pay button: who handles the money and what can be used. */
+function TrustStrip() {
+  return (
+    <div className="space-y-2.5 text-center">
+      <p className="flex items-center justify-center gap-1.5 font-mono text-[0.6875rem] font-bold uppercase">
+        <svg aria-hidden viewBox="0 0 16 16" className="size-3.5" fill="currentColor">
+          <path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V7H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 6H6V4.5a2 2 0 1 1 4 0Z" />
+        </svg>
+        Secure payment by Razorpay
+      </p>
+      <ul className="flex flex-wrap justify-center gap-1.5" aria-label="Ways to pay">
+        {["UPI", "GPay", "PhonePe", "Cards", "RuPay", "Netbanking"].map((m) => (
+          <li
+            key={m}
+            className="rounded-md border-[2px] border-ink bg-paper px-2 py-0.5 font-mono text-[0.625rem] font-bold uppercase"
+          >
+            {m}
+          </li>
+        ))}
+      </ul>
+      <p className="text-[0.6875rem] text-muted">Card and UPI details go straight to Razorpay. VYBD never sees or stores them.</p>
+    </div>
+  );
 }

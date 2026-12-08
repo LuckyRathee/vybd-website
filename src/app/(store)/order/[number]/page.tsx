@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ContentPage } from "@/components/content-page";
-import { Pending } from "@/components/pending";
 import { ButtonLink } from "@/components/ui";
+import { formatPrice } from "@/lib/format";
+import { db } from "@/lib/supabase/admin";
+import { hasDatabase } from "@/lib/supabase/env";
 
 export const metadata: Metadata = {
   title: "Order confirmed",
   robots: { index: false },
+  referrer: "no-referrer",
 };
 
-export default function OrderPage({ params }: PageProps<"/order/[number]">) {
+export default function OrderPage({ params, searchParams }: PageProps<"/order/[number]">) {
   return (
     <ContentPage
       eyebrow="Order"
@@ -20,7 +23,7 @@ export default function OrderPage({ params }: PageProps<"/order/[number]">) {
       }
     >
       <Suspense fallback={<div className="h-24 rounded-2xl bg-ink/10" />}>
-        <OrderDetails params={params} />
+        <OrderDetails params={params} searchParams={searchParams} />
       </Suspense>
       <div className="flex flex-wrap gap-3">
         <ButtonLink href="/track" variant="secondary">
@@ -32,14 +35,111 @@ export default function OrderPage({ params }: PageProps<"/order/[number]">) {
   );
 }
 
-async function OrderDetails({ params }: { params: PageProps<"/order/[number]">["params"] }) {
-  const { number } = await params;
-  return (
-    <div className="space-y-4">
+type Line = {
+  design_name: string;
+  version_label: string;
+  colour_name: string;
+  size: string;
+  quantity: number;
+  unit_price: number;
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function OrderDetails({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/order/[number]">["params"];
+  searchParams: PageProps<"/order/[number]">["searchParams"];
+}) {
+  const { number: rawNumber } = await params;
+  const { k } = await searchParams;
+  const number = decodeURIComponent(rawNumber).slice(0, 40);
+  const key = typeof k === "string" ? k : "";
+
+  // The order number alone never shows personal details: the link's key must match.
+  const order =
+    hasDatabase() && UUID.test(key)
+      ? (
+          await db()
+            .from("orders")
+            .select(
+              "number, status, customer_name, email, ship_line1, ship_line2, ship_city, ship_state, ship_pincode, subtotal, discount, shipping_fee, total, order_lines(design_name, version_label, colour_name, size, quantity, unit_price)",
+            )
+            .eq("number", number)
+            .eq("access_key", key)
+            .maybeSingle()
+        ).data
+      : null;
+
+  if (!order) {
+    return (
       <p className="font-mono text-sm uppercase">
-        Order <span className="font-bold">{decodeURIComponent(number).slice(0, 40)}</span>
+        Order <span className="font-bold">{number}</span>. Use the link from your confirmation to see its details.
       </p>
-      <Pending>Items, delivery address and amount paid appear here once orders are stored and payments are connected.</Pending>
+    );
+  }
+
+  const lines = (order.order_lines ?? []) as Line[];
+  const paid = order.status !== "pending_payment" && order.status !== "expired";
+
+  return (
+    <div className="space-y-5">
+      <p className="font-mono text-sm uppercase">
+        Order <span className="font-bold">{order.number}</span> ·{" "}
+        {paid ? <span className="font-bold text-red">Paid</span> : "Confirming payment"}
+      </p>
+      <p>
+        Thanks, {order.customer_name.split(" ")[0]}. {paid ? "We're packing it up." : "This page updates once Razorpay confirms the payment."}{" "}
+        Keep this page&apos;s link to check your order later.
+      </p>
+
+      <ul className="space-y-2 rounded-2xl border-[3px] border-ink bg-white p-4 shadow-hard-sm">
+        {lines.map((l, i) => (
+          <li key={i} className="flex justify-between gap-3 text-sm">
+            <span>
+              <span className="font-bold">{l.design_name}</span>
+              <span className="block font-mono text-[0.6875rem] text-muted uppercase">
+                {[l.colour_name, l.version_label, `Size ${l.size}`].filter(Boolean).join(" · ")} · ×{l.quantity}
+              </span>
+            </span>
+            <span className="font-mono font-bold">{formatPrice(l.unit_price * l.quantity)}</span>
+          </li>
+        ))}
+        <li className="space-y-1 border-t-[2.5px] border-dashed border-ink/25 pt-3 font-mono text-sm">
+          <Row label="Subtotal" value={formatPrice(order.subtotal)} />
+          {order.discount > 0 && <Row label="Pair price" value={`−${formatPrice(order.discount)}`} />}
+          <Row label="Shipping" value={order.shipping_fee ? formatPrice(order.shipping_fee) : "Free"} />
+          <Row label={paid ? "Paid" : "To pay"} value={formatPrice(order.total)} bold />
+        </li>
+      </ul>
+
+      <div className="text-sm">
+        <p className="font-mono text-xs font-bold uppercase">Delivering to</p>
+        <p className="mt-1">
+          {order.customer_name}
+          <br />
+          {order.ship_line1}
+          {order.ship_line2 && (
+            <>
+              <br />
+              {order.ship_line2}
+            </>
+          )}
+          <br />
+          {order.ship_city}, {order.ship_state} {order.ship_pincode}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  return (
+    <div className={`flex justify-between uppercase ${bold ? "pt-1 text-base font-bold" : ""}`}>
+      <span>{label}</span>
+      <span>{value}</span>
     </div>
   );
 }

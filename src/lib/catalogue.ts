@@ -4,6 +4,7 @@ import { artworkColours, defaultArtwork } from "@/data/art";
 import { designs as seedDesigns } from "@/data/designs";
 import { db } from "@/lib/supabase/admin";
 import { hasDatabase } from "@/lib/supabase/env";
+import type { ShippingRule } from "@/lib/pricing";
 import { SIZES, type Design, type GarmentType, type ImageSlot, type PrintMethod, type Size, type VersionKey } from "@/lib/types";
 
 /**
@@ -125,15 +126,22 @@ export async function getDesign(slug: string): Promise<Design | null> {
 /** Re-exported for server components; browser code imports from design-helpers directly. */
 export { isSoldOut } from "@/lib/design-helpers";
 
-export type PublicSettings = { announcement: string };
+export type PublicSettings = { announcement: string; shipping: ShippingRule };
 
-/** Public store settings (announcement strip). Same cache tag as the catalogue. */
+/** Public store settings (announcement strip, shipping charge). Same cache tag as the catalogue. */
 export async function getSiteSettings(): Promise<PublicSettings> {
   "use cache";
   cacheLife("hours");
   cacheTag(CATALOGUE_TAG);
-  const fallback = { announcement: "Drop 01 is live" };
+  const fallback = { announcement: "Drop 01 is live", shipping: { fee: null, freeFrom: null } };
   if (!hasDatabase()) return fallback;
-  const { data } = await db().from("site_settings").select("announcement").eq("id", true).maybeSingle();
-  return { announcement: data?.announcement || fallback.announcement };
+  const { data } = await db()
+    .from("site_settings")
+    .select("announcement, shipping_fee, free_shipping_threshold")
+    .eq("id", true)
+    .maybeSingle();
+  return {
+    announcement: data?.announcement || fallback.announcement,
+    shipping: { fee: data?.shipping_fee ?? null, freeFrom: data?.free_shipping_threshold ?? null },
+  };
 }

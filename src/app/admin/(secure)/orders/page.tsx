@@ -1,16 +1,18 @@
+import Link from "next/link";
 import { PageHeader, Panel, rupees, StatusPill } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin/auth";
 import { db } from "@/lib/supabase/admin";
-
 
 /** Admin pages wait for a per-request access check; they are not expected to render instantly. */
 export const instant = false;
 
 export default async function AdminOrdersPage() {
   await requireAdmin();
+  // Free stock held by checkouts that were never paid.
+  await db().rpc("expire_orders");
   const { data, error } = await db()
     .from("orders")
-    .select("id, number, status, customer_name, ship_city, total, created_at")
+    .select("id, number, status, customer_name, ship_city, total, created_at, attention")
     .neq("status", "pending_payment")
     .order("created_at", { ascending: false })
     .limit(100);
@@ -23,7 +25,7 @@ export default async function AdminOrdersPage() {
         <Panel>
           <p className="font-display text-3xl uppercase">No orders yet.</p>
           <p className="mt-2 text-sm text-muted">
-            Orders appear here once Razorpay payments are connected. Packing, shipping and refund actions arrive with them.
+            Paid orders appear here. Open one to pack, ship, cancel or mark a refund.
           </p>
         </Panel>
       ) : (
@@ -41,7 +43,12 @@ export default async function AdminOrdersPage() {
             <tbody>
               {data!.map((o) => (
                 <tr key={o.id} className="border-t-[2px] border-ink/10">
-                  <td className="px-4 py-3 font-mono font-bold">{o.number}</td>
+                  <td className="px-4 py-3 font-mono font-bold">
+                    <Link href={`/admin/orders/${o.id}`} className="underline underline-offset-2">
+                      {o.number}
+                    </Link>
+                    {o.attention && <span className="ml-2 text-red" title={o.attention}>⚠</span>}
+                  </td>
                   <td className="px-4 py-3">
                     {o.customer_name}
                     <span className="block text-xs text-muted">{o.ship_city}</span>

@@ -43,7 +43,7 @@ VYBD is a clothing brand launching with hoodies for the current winter season: h
 
 **Proposed as out of scope for the first release**
 
-- Customer accounts and login (guest checkout only).
+- Customer accounts at launch. Optional accounts follow right after payments (D23); guest checkout stays.
 - Cash on delivery.
 - Gift note and delivery to a second address.
 - Courier integration, automated returns, GST invoice generation.

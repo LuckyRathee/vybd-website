@@ -18,3 +18,13 @@ export function pairSaving(design: Design): number {
   const pair = pairPrice(design);
   return pair === null || design.price === null ? 0 : design.price * 2 - pair;
 }
+
+/** Shipping settings from the admin, in paise. Empty fee = free shipping. */
+export type ShippingRule = { fee: number | null; freeFrom: number | null };
+
+/** Shipping charge for a bag total. Shared by the checkout page and the server. */
+export function shippingFor(total: number, rule: ShippingRule): number {
+  if (!rule.fee) return 0;
+  if (rule.freeFrom !== null && total >= rule.freeFrom) return 0;
+  return rule.fee;
+}

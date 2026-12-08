@@ -28,13 +28,13 @@ The single place where the state of every decision is recorded. Update this file
 | D20 | Home page hero is a clothing rack: hover or tap pulls a hoodie forward; uses transparent rack cut-out photos, drawings until uploaded | 2026-12-03 |
 | D21 | Prices: ₹2,499 per hoodie; ₹4,499 for Version A + Version B of the same design bought together | 2026-12-03 |
 | D22 | Each product page takes its colours from its own photos (frosted-glass look); the home hero mixes every design's colours. Colours are read automatically when a front or cut-out photo is uploaded and can be adjusted in the admin | 2026-12-04 |
+| D23 | Guest checkout stays the default. Optional customer accounts (email code sign-in, no passwords) follow the Razorpay checkout: my orders, saved addresses, guest orders linked by email. Needs a proper email service and Supabase sign-ups switched on; the admin stays gated by `admin_users` | 2026-12-08 |
 
 ## Proposed (working assumptions, not yet confirmed)
 
 | # | Proposal | Affects |
 |---|---|---|
 | P1 | Extra pages: bag, order confirmation, track my order, terms, privacy | 03 |
-| P2 | Guest checkout only; no customer accounts in the first release | 01, 05 |
 | P3 | No cash on delivery at launch | 07 |
 | P5 | Next.js and Vercel hosting | 09 |
 | P6 | Unpaid orders expire after 20 minutes | 07 |
@@ -71,6 +71,8 @@ The single place where the state of every decision is recorded. Update this file
 
 | Date | Change |
 |---|---|
+| 2026-12-08 | Razorpay checkout built (test mode): server-priced orders with stock reserved in one step, branded payment sheet, signature and webhook verification, 20-minute expiry, private confirmation link, admin order page (pack, ship, cancel, refund). Needs migration `20261208000000_checkout.sql`. Shipping is free while the admin fee is empty. Order emails and coupons still to come. |
+| 2026-12-08 | Optional customer accounts decided (D23, replaces P2), to be built right after the Razorpay checkout. |
 | 2026-12-04 | Per-product themes added (D22): colours read from product photos, themed product pages that change with the version, a hero that mixes every design and follows the rack, and colour controls on admin photos. Needs migration `20261204000000_image_palettes.sql`. |
 | 2026-12-03 | Launch line-up set by the owner: exactly five pair designs live (Phoenix Rise, Floral Twin, Butterfly, VYBD Varsity, Graffiti Play), ₹2,499 per hoodie and ₹4,499 for Version A + B together. VYBD Varsity and Graffiti Play (Cream / Black) became pairs; Graffiti's pink and separate cream colour were removed. Heartlink and Lunar Butterfly stay offline. Hanger cut-outs double as main photos. |
 | 2026-12-03 | Butterfly pair (blue/violet) brought back as its own paired design, 10 per size. Rack cut-outs uploaded for Butterfly and Floral Twin. |

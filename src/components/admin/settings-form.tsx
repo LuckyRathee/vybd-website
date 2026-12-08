@@ -29,7 +29,7 @@ export function SettingsForm({ settings, canEdit }: { settings: Settings; canEdi
         </Panel>
         <Panel title="Shipping">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Shipping fee (₹)" hint="Empty = not set" error={fe.shipping_fee}>
+            <Field label="Shipping fee (₹)" hint="Empty = free shipping" error={fe.shipping_fee}>
               <input name="shipping_fee" inputMode="decimal" defaultValue={rs(settings.shipping_fee)} className={`${inputClass} font-mono`} />
             </Field>
             <Field label="Free shipping from (₹)" hint="Empty = never free" error={fe.free_shipping_threshold}>

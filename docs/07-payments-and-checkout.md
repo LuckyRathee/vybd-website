@@ -77,6 +77,12 @@ Set in the admin: a flat fee and an optional free-shipping threshold. **Open:** 
 | Order becomes `paid` | Order confirmation with items, versions, sizes, address, total |
 | Order becomes `shipped` | Shipping update with courier and tracking number |
 
+## Setup
+
+- Hosting env vars: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`. Redeploy after changing them; the checkout page reads them at build.
+- Razorpay dashboard → Webhooks → add `https://<domain>/api/razorpay/webhook`, events `payment.captured` and `order.paid`, with the same secret as `RAZORPAY_WEBHOOK_SECRET`.
+- Until the keys are set, checkout shows "Payments are not switched on yet" and sends nothing.
+
 ## Payment test plan
 
 Run in the gateway's test mode before launch, on a phone and a desktop.
