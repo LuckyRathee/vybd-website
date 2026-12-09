@@ -10,7 +10,7 @@ import { CATALOGUE_TAG } from "@/lib/catalogue";
 import { db } from "@/lib/supabase/admin";
 import { sessionClient } from "@/lib/supabase/session";
 import { colourCode, GARMENT_COLOURS } from "@/lib/colours";
-import { SIZES } from "@/lib/types";
+import { isSize, SIZES, sortSizes } from "@/lib/types";
 
 /*
  * Every action re-checks the signed-in person's role. The database client
@@ -123,10 +123,11 @@ export async function createStockRows(id: string): Promise<ActionState> {
   await requireAdmin();
   const { data: design } = await db()
     .from("designs")
-    .select("slug, has_versions, design_colours(id, name, sort_order)")
+    .select("slug, has_versions, sizes, design_colours(id, name, sort_order)")
     .eq("id", id)
     .maybeSingle();
   if (!design) return { error: "Design not found." };
+  const sizes = design.sizes?.length ? sortSizes(design.sizes) : [...SIZES];
   const colours = (design.design_colours as { id: string; name: string; sort_order: number }[]).sort(
     (a, b) => a.sort_order - b.sort_order,
   );
@@ -136,7 +137,7 @@ export async function createStockRows(id: string): Promise<ActionState> {
 
   const rows = colours.flatMap((c) =>
     versions.flatMap((version) =>
-      SIZES.map((size) => ({
+      sizes.map((size) => ({
         design_id: id,
         colour_id: c.id,
         version,
@@ -152,6 +153,29 @@ export async function createStockRows(id: string): Promise<ActionState> {
   if (error) return { error: `Could not create stock rows: ${error.message}` };
   updateTag(CATALOGUE_TAG);
   return { ok: "Stock rows created." };
+}
+
+/**
+ * Sets which sizes a design is sold in. New sizes get stock rows at zero; sizes
+ * turned off disappear from the shop but keep their rows for past orders.
+ */
+export async function setDesignSizes(id: string, picked: string[]): Promise<ActionState> {
+  await requireAdmin();
+  const sizes = sortSizes(picked.filter(isSize));
+  if (sizes.length === 0) return { error: "Pick at least one size." };
+  const { data, error } = await db().from("designs").update({ sizes }).eq("id", id).select("id");
+  if (error) {
+    if (/sizes/.test(error.message)) return { error: "Run the sizes migration in Supabase first (20261211000000_design_sizes.sql)." };
+    return { error: `Could not save sizes: ${error.message}` };
+  }
+  if (!data?.length) return { error: "Design not found." };
+  const { count } = await db().from("variants").select("id", { count: "exact", head: true }).eq("design_id", id);
+  if (count) {
+    const rows = await createStockRows(id);
+    if (rows.error) return rows;
+  }
+  updateTag(CATALOGUE_TAG);
+  return { ok: `Sizes saved: ${sizes.join(", ")}.` };
 }
 
 export async function saveStock(id: string, _prev: ActionState, form: FormData): Promise<ActionState> {

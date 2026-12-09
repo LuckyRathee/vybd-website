@@ -1,6 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { headers } from "next/headers";
 import type { FieldErrors } from "@/lib/address";
 import { CATALOGUE_TAG } from "@/lib/catalogue";
 import { cancelUnpaid, checkDetails, cleanBag, cleanDetails, orderRow, priceBag } from "@/lib/orders";
@@ -25,21 +26,47 @@ export type StartResult =
       amount: number;
       expiresAt: string;
     }
-  | { ok: false; error: string; fieldErrors?: FieldErrors };
+  | { ok: false; error: string; fieldErrors?: FieldErrors; coupon?: boolean };
+
+export type CouponResult = { ok: true; code: string; discount: number } | { ok: false; error: string };
+
+/* A few code tries per visitor every 10 minutes, so codes can't be guessed in bulk. */
+const codeTries = new Map<string, number[]>();
+function codeTryAllowed(key: string): boolean {
+  const now = Date.now();
+  const recent = (codeTries.get(key) ?? []).filter((t) => now - t < 10 * 60 * 1000);
+  recent.push(now);
+  codeTries.set(key, recent);
+  if (codeTries.size > 5000) codeTries.clear();
+  return recent.length <= 15;
+}
+
+/** Checks a discount code against the bag, priced on the server. */
+export async function applyCoupon(rawBag: unknown, rawCode: unknown): Promise<CouponResult> {
+  if (!hasDatabase()) return { ok: false, error: "Codes can't be used yet." };
+  const code = typeof rawCode === "string" ? rawCode.slice(0, 40) : "";
+  if (!code.trim()) return { ok: false, error: "Enter a code." };
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (!codeTryAllowed(ip)) return { ok: false, error: "Too many tries. Wait a few minutes and try again." };
+  const priced = await priceBag(cleanBag(rawBag), code);
+  if (!priced.ok) return { ok: false, error: priced.error };
+  return { ok: true, code: priced.order.coupon_code!, discount: priced.order.coupon_discount };
+}
 
 /**
  * Step 2–3 of docs/07: check the bag and details, price everything on the
  * server, create the order with stock reserved, and open a Razorpay order for
  * exactly that amount.
  */
-export async function startPayment(rawBag: unknown, rawDetails: unknown): Promise<StartResult> {
+export async function startPayment(rawBag: unknown, rawDetails: unknown, rawCoupon?: unknown): Promise<StartResult> {
   if (!hasDatabase() || !razorpayKeys().ready) return { ok: false, error: "Payments are not switched on yet." };
 
   const details = cleanDetails(rawDetails);
   const fieldErrors = checkDetails(details);
   if (Object.keys(fieldErrors).length > 0) return { ok: false, error: "Check the highlighted details.", fieldErrors };
 
-  const priced = await priceBag(cleanBag(rawBag));
+  const coupon = typeof rawCoupon === "string" && rawCoupon.trim() ? rawCoupon.slice(0, 40) : null;
+  const priced = await priceBag(cleanBag(rawBag), coupon);
   if (!priced.ok) return priced;
   const order = priced.order;
 

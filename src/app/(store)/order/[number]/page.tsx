@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ContentPage } from "@/components/content-page";
+import { OrderTracking } from "@/components/order-tracking";
 import { ButtonLink } from "@/components/ui";
 import { formatPrice } from "@/lib/format";
+import { toTracking, TRACKING_COLUMNS } from "@/lib/shipping";
 import { db } from "@/lib/supabase/admin";
 import { hasDatabase } from "@/lib/supabase/env";
 
@@ -65,7 +67,7 @@ async function OrderDetails({
           await db()
             .from("orders")
             .select(
-              "number, status, customer_name, email, ship_line1, ship_line2, ship_city, ship_state, ship_pincode, subtotal, discount, shipping_fee, total, order_lines(design_name, version_label, colour_name, size, quantity, unit_price)",
+              "number, status, customer_name, email, ship_line1, ship_line2, ship_city, ship_state, ship_pincode, subtotal, discount, coupon_code, shipping_fee, total, order_lines(design_name, version_label, colour_name, size, quantity, unit_price)",
             )
             .eq("number", number)
             .eq("access_key", key)
@@ -83,17 +85,26 @@ async function OrderDetails({
 
   const lines = (order.order_lines ?? []) as Line[];
   const paid = order.status !== "pending_payment" && order.status !== "expired";
+  const tracked = paid
+    ? (await db().from("orders").select(TRACKING_COLUMNS).eq("number", order.number).eq("access_key", key).maybeSingle()).data
+    : null;
+  const shipping = tracked ? toTracking(tracked) : null;
 
   return (
     <div className="space-y-5">
-      <p className="font-mono text-sm uppercase">
-        Order <span className="font-bold">{order.number}</span> ·{" "}
-        {paid ? <span className="font-bold text-red">Paid</span> : "Confirming payment"}
-      </p>
+      {!shipping && (
+        <p className="font-mono text-sm uppercase">
+          Order <span className="font-bold">{order.number}</span> ·{" "}
+          {paid ? <span className="font-bold text-red">Paid</span> : "Confirming payment"}
+        </p>
+      )}
       <p>
-        Thanks, {order.customer_name.split(" ")[0]}. {paid ? "We're packing it up." : "This page updates once Razorpay confirms the payment."}{" "}
-        Keep this page&apos;s link to check your order later.
+        Thanks, {order.customer_name.split(" ")[0]}.{" "}
+        {paid ? "Its progress shows below." : "This page updates once Razorpay confirms the payment."} Keep this page&apos;s link to
+        check your order later.
       </p>
+
+      {shipping && <OrderTracking t={shipping} showItems={false} />}
 
       <ul className="space-y-2 rounded-2xl border-[3px] border-ink bg-white p-4 shadow-hard-sm">
         {lines.map((l, i) => (
@@ -109,7 +120,7 @@ async function OrderDetails({
         ))}
         <li className="space-y-1 border-t-[2.5px] border-dashed border-ink/25 pt-3 font-mono text-sm">
           <Row label="Subtotal" value={formatPrice(order.subtotal)} />
-          {order.discount > 0 && <Row label="Pair price" value={`−${formatPrice(order.discount)}`} />}
+          {order.discount > 0 && <Row label={order.coupon_code ? `Discounts (incl. ${order.coupon_code})` : "Pair price"} value={`−${formatPrice(order.discount)}`} />}
           <Row label="Shipping" value={order.shipping_fee ? formatPrice(order.shipping_fee) : "Free"} />
           <Row label={paid ? "Paid" : "To pay"} value={formatPrice(order.total)} bold />
         </li>

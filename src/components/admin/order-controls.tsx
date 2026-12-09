@@ -3,6 +3,7 @@
 import { useActionState, useTransition } from "react";
 import type { ActionState } from "@/app/admin/actions";
 import { clearAttention, updateOrderStatus } from "@/app/admin/order-actions";
+import { ShippingFields } from "@/components/admin/shipment-panel";
 import { Field, inputClass, Notice, Panel } from "@/components/admin/ui";
 import { Button } from "@/components/ui";
 
@@ -21,14 +22,9 @@ export function OrderControls({ id, status, isOwner }: { id: string; status: str
           </form>
         )}
         {status === "packed" && (
-          <form action={action} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <form action={action} className="space-y-3">
             <input type="hidden" name="to" value="shipped" />
-            <Field label="Courier" error={fe.courier}>
-              <input name="courier" className={inputClass} placeholder="Delhivery" />
-            </Field>
-            <Field label="Tracking number" error={fe.tracking}>
-              <input name="tracking" className={`${inputClass} font-mono`} />
-            </Field>
+            <ShippingFields fe={fe} />
             <Button type="submit" disabled={pending}>Mark shipped</Button>
           </form>
         )}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { checkoutPrefill } from "@/app/(store)/account/actions";
-import { confirmPayment, startPayment, type StartResult } from "@/app/(store)/checkout/actions";
+import { applyCoupon, confirmPayment, startPayment, type StartResult } from "@/app/(store)/checkout/actions";
 import { BagSummary, EmptyBag } from "@/components/bag-lines";
 import { useBag } from "@/components/bag-provider";
 import { findPhoto, ProductVisual } from "@/components/product-visual";
@@ -76,6 +76,45 @@ export function CheckoutForm({ shipping, paymentsReady }: { shipping: ShippingRu
   const [message, setMessage] = useState<{ tone: "info" | "error"; text: string } | null>(null);
   const opened = useRef<Opened | null>(null);
   const [account, setAccount] = useState<string | null | undefined>(undefined);
+  const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [codeInput, setCodeInput] = useState("");
+  const [codeBusy, setCodeBusy] = useState(false);
+  const [couponMsg, setCouponMsg] = useState<string | null>(null);
+  const bagKey = lines.map((l) => `${lineKey(l)}:${l.qty}`).join("|");
+
+  async function tryCode(code = codeInput) {
+    if (codeBusy || !code.trim()) return;
+    setCodeBusy(true);
+    setCouponMsg(null);
+    try {
+      const bag = lines.map(({ slug, colour, version, size, qty }) => ({ slug, colour, version, size, qty }));
+      const res = await applyCoupon(bag, code);
+      if (res.ok) {
+        setCoupon({ code: res.code, discount: res.discount });
+        setCodeInput("");
+      } else {
+        setCoupon(null);
+        setCouponMsg(res.error);
+      }
+    } catch {
+      setCouponMsg("Could not check that code. Try again.");
+    } finally {
+      setCodeBusy(false);
+    }
+  }
+
+  // A percent code is worth a different amount once the bag changes: check it again.
+  const appliedCode = coupon?.code;
+  const lastBag = useRef(bagKey);
+  useEffect(() => {
+    if (lastBag.current === bagKey) return;
+    const t = setTimeout(() => {
+      lastBag.current = bagKey;
+      if (appliedCode) void tryCode(appliedCode);
+    }, 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bagKey, appliedCode]);
   const touched = useRef(false);
 
   // Signed-in shoppers get their email and last delivery details filled in.
@@ -104,7 +143,7 @@ export function CheckoutForm({ shipping, paymentsReady }: { shipping: ShippingRu
   }
 
   const shippingFee = total === null ? null : shippingFor(total, shipping);
-  const toPay = total === null ? null : total + (shippingFee ?? 0);
+  const toPay = total === null ? null : total - (coupon?.discount ?? 0) + (shippingFee ?? 0);
 
   const set = (k: keyof CheckoutDetails) => (e: { target: { value: string } }) => {
     touched.current = true;
@@ -134,14 +173,18 @@ export function CheckoutForm({ shipping, paymentsReady }: { shipping: ShippingRu
         return;
       }
       const bag = lines.map(({ slug, colour, version, size, qty }) => ({ slug, colour, version, size, qty }));
-      const fingerprint = JSON.stringify([bag, details]);
+      const fingerprint = JSON.stringify([bag, details, coupon?.code ?? null]);
 
       // Reopen the same order after a closed or failed sheet, while it still has time left.
       let order = opened.current;
       if (!order || order.fingerprint !== fingerprint || msLeft(order.expiresAt) < MIN_LEFT_MS) {
-        const res = await startPayment(bag, details);
+        const res = await startPayment(bag, details, coupon?.code ?? null);
         if (!res.ok) {
           if (res.fieldErrors) setErrors(res.fieldErrors);
+          if (res.coupon) {
+            setCoupon(null);
+            setCouponMsg(res.error);
+          }
           setMessage({ tone: "error", text: res.error });
           return;
         }
@@ -325,7 +368,57 @@ export function CheckoutForm({ shipping, paymentsReady }: { shipping: ShippingRu
           ))}
         </ul>
         <div className="border-t-[2.5px] border-dashed border-ink/25 pt-4">
-          <BagSummary shippingFee={shippingFee} />
+          <BagSummary shippingFee={shippingFee} coupon={coupon} />
+        </div>
+        <div>
+          {coupon ? (
+            <p className="flex items-center justify-between gap-3 rounded-xl border-[2.5px] border-dashed border-red px-3 py-2 text-sm">
+              <span>
+                <span className="font-mono font-bold">{coupon.code}</span> applied
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setCoupon(null);
+                  setCouponMsg(null);
+                }}
+                className="font-bold underline underline-offset-2"
+              >
+                Remove
+              </button>
+            </p>
+          ) : (
+            <div className="flex gap-2">
+              <input
+                value={codeInput}
+                onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void tryCode();
+                  }
+                }}
+                placeholder="Discount code"
+                aria-label="Discount code"
+                autoCapitalize="characters"
+                maxLength={20}
+                className="h-11 min-w-0 flex-1 rounded-xl border-[2.5px] border-ink px-3 font-mono text-sm font-bold uppercase outline-none focus:shadow-hard-red"
+              />
+              <button
+                type="button"
+                disabled={codeBusy || !codeInput.trim()}
+                onClick={() => void tryCode()}
+                className="h-11 rounded-xl border-[2.5px] border-ink bg-ink px-4 font-mono text-xs font-bold text-paper uppercase disabled:opacity-40"
+              >
+                {codeBusy ? "…" : "Apply"}
+              </button>
+            </div>
+          )}
+          {couponMsg && (
+            <p role="alert" className="mt-2 text-xs font-bold text-red">
+              {couponMsg}
+            </p>
+          )}
         </div>
 
         <Button type="submit" className="w-full" variant="dark" disabled={busy || toPay === null}>

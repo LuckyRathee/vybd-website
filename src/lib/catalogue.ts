@@ -5,7 +5,7 @@ import { designs as seedDesigns } from "@/data/designs";
 import { db } from "@/lib/supabase/admin";
 import { hasDatabase } from "@/lib/supabase/env";
 import type { ShippingRule } from "@/lib/pricing";
-import { SIZES, type Design, type GarmentType, type ImageSlot, type PrintMethod, type Size, type VersionKey } from "@/lib/types";
+import { ALL_SIZES, SIZES, sortSizes, type Design, type GarmentType, type ImageSlot, type PrintMethod, type Size, type VersionKey } from "@/lib/types";
 
 /**
  * The only module the shop uses to read the catalogue.
@@ -22,6 +22,7 @@ type DesignRow = {
   description: string;
   garment_type: GarmentType | null;
   print_method: PrintMethod | null;
+  sizes?: string[] | null;
   version_a_label: string;
   version_b_label: string;
   has_versions: boolean;
@@ -52,10 +53,13 @@ export function toDesign(row: DesignRow): Design {
   const stock: Record<string, Record<VersionKey, Record<Size, number>>> = {};
   for (const c of colours) {
     stock[c.name] = { a: {} as Record<Size, number>, b: {} as Record<Size, number> };
-    for (const v of ["a", "b"] as const) for (const s of SIZES) stock[c.name][v][s] = 0;
+    for (const v of ["a", "b"] as const) for (const s of ALL_SIZES) stock[c.name][v][s] = 0;
   }
+  const sizes = row.sizes?.length ? sortSizes(row.sizes) : [...SIZES];
   for (const v of row.variants) {
     const name = colourName.get(v.colour_id);
+    // A size turned off in the admin is not for sale, whatever its stock row says.
+    if (!sizes.includes(v.size)) continue;
     if (!name || (!row.has_versions && v.version === "b")) continue;
     stock[name][v.version][v.size] = Math.max(0, v.stock - v.reserved);
   }
@@ -75,6 +79,7 @@ export function toDesign(row: DesignRow): Design {
       { key: "b", label: row.version_b_label, artworkHex: art.b },
     ],
     price: row.price,
+    sizes,
     status: row.status,
     sortOrder: row.sort_order,
     stock,
@@ -94,7 +99,7 @@ export function toDesign(row: DesignRow): Design {
 }
 
 export const DESIGN_SELECT =
-  "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, has_versions, price, status, sort_order, design_colours(id, name, hex, sort_order), variants(colour_id, version, size, stock, reserved), design_images(id, slot, version, colour_id, url, alt, sort_order, palette)";
+  "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, has_versions, price, sizes, status, sort_order, design_colours(id, name, hex, sort_order), variants(colour_id, version, size, stock, reserved), design_images(id, slot, version, colour_id, url, alt, sort_order, palette)";
 
 async function liveDesigns(): Promise<Design[]> {
   "use cache";

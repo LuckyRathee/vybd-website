@@ -30,12 +30,11 @@ export async function updateOrderStatus(orderId: string, _prev: ActionState, for
   if (to === "packed") {
     ({ error } = await db().from("orders").update({ status: "packed", packed_at: now }).eq("id", orderId).eq("status", order.status));
   } else if (to === "shipped") {
-    const courier = String(form.get("courier") ?? "").trim().slice(0, 60);
-    const tracking = String(form.get("tracking") ?? "").trim().slice(0, 80);
-    if (!courier || !tracking) return { error: "Enter the courier and tracking number.", fieldErrors: { courier: courier ? "" : "Required", tracking: tracking ? "" : "Required" } };
+    const shipment = readShipment(form);
+    if ("error" in shipment) return shipment;
     ({ error } = await db()
       .from("orders")
-      .update({ status: "shipped", shipped_at: now, courier, tracking_number: tracking })
+      .update({ status: "shipped", shipped_at: now, ...shipment })
       .eq("id", orderId)
       .eq("status", order.status));
   } else if (to === "delivered") {
@@ -65,4 +64,62 @@ export async function clearAttention(orderId: string): Promise<ActionState> {
   if (error) return { error: error.message };
   revalidatePath(`/admin/orders/${orderId}`);
   return { ok: "Cleared." };
+}
+
+/** Courier details from the shipping form, checked. */
+function readShipment(form: FormData):
+  | { courier: string; tracking_number: string; tracking_url: string | null; expected_delivery: string | null }
+  | ActionState {
+  const courier = String(form.get("courier") ?? "").trim().slice(0, 60);
+  const tracking = String(form.get("tracking") ?? "").replace(/\s+/g, "").slice(0, 80);
+  const url = String(form.get("tracking_url") ?? "").trim().slice(0, 500);
+  const expected = String(form.get("expected_delivery") ?? "").trim();
+  const fieldErrors: Record<string, string> = {};
+  if (!courier) fieldErrors.courier = "Required";
+  if (!tracking) fieldErrors.tracking = "Required";
+  if (url && !/^https:\/\/[^\s]+\.[^\s]+$/.test(url)) fieldErrors.tracking_url = "Paste the full link starting with https://";
+  if (expected && !/^\d{4}-\d{2}-\d{2}$/.test(expected)) fieldErrors.expected_delivery = "Pick a date";
+  if (Object.keys(fieldErrors).length) return { error: "Check the shipping details.", fieldErrors };
+  return { courier, tracking_number: tracking, tracking_url: url || null, expected_delivery: expected || null };
+}
+
+/** Fixes courier details on an order that has already shipped. */
+export async function updateShipment(orderId: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const shipment = readShipment(form);
+  if ("error" in shipment) return shipment;
+  const { data, error } = await db()
+    .from("orders")
+    .update(shipment)
+    .eq("id", orderId)
+    .in("status", ["shipped", "delivered"])
+    .select("id");
+  if (error) return { error: `Could not save: ${error.message}` };
+  if (!data?.length) return { error: "Only shipped orders have courier details." };
+  revalidatePath(`/admin/orders/${orderId}`);
+  return { ok: "Shipping details saved." };
+}
+
+/** Adds a note the shopper sees on the tracking page, like "Out for delivery". */
+export async function addOrderUpdate(orderId: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  const staff = await requireAdmin();
+  const message = String(form.get("message") ?? "").trim().slice(0, 300);
+  const location = String(form.get("location") ?? "").trim().slice(0, 80);
+  if (!message) return { error: "Write the update first.", fieldErrors: { message: "Required" } };
+  const { data: order } = await db().from("orders").select("status").eq("id", orderId).maybeSingle();
+  if (!order || !["paid", "packed", "shipped", "delivered"].includes(order.status)) {
+    return { error: "Updates can only be added to paid orders." };
+  }
+  const { error } = await db().from("order_updates").insert({ order_id: orderId, message, location, created_by: staff.id });
+  if (error) return { error: `Could not add the update: ${error.message}` };
+  revalidatePath(`/admin/orders/${orderId}`);
+  return { ok: "Update posted. The customer sees it on the tracking page." };
+}
+
+export async function deleteOrderUpdate(updateId: string, orderId: string): Promise<ActionState> {
+  await requireAdmin();
+  const { error } = await db().from("order_updates").delete().eq("id", updateId).eq("order_id", orderId);
+  if (error) return { error: error.message };
+  revalidatePath(`/admin/orders/${orderId}`);
+  return { ok: "Removed." };
 }

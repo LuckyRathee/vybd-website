@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { ClearAttention, OrderControls } from "@/components/admin/order-controls";
+import { ShipmentPanel } from "@/components/admin/shipment-panel";
 import { PageHeader, Panel, rupees, StatusPill } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin/auth";
 import { db } from "@/lib/supabase/admin";
@@ -17,7 +18,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
   const { data: o } = await db()
     .from("orders")
     .select(
-      "*, order_lines(design_name, version_label, colour_name, size, quantity, unit_price, sku), payments(gateway_order_id, gateway_payment_id, status, method, amount, refund_reference)",
+      "*, order_lines(design_name, version_label, colour_name, size, quantity, unit_price, sku), payments(gateway_order_id, gateway_payment_id, status, method, amount, refund_reference), order_updates(id, message, location, created_at)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -27,6 +28,8 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
   type P = { gateway_order_id: string; gateway_payment_id: string | null; status: string; method: string | null; amount: number; refund_reference: string | null };
   const lines = o.order_lines as L[];
   const payments = o.payments as P[];
+  type U = { id: string; message: string; location: string; created_at: string };
+  const updates = ((o.order_updates ?? []) as U[]).sort((a, b) => b.created_at.localeCompare(a.created_at));
 
   const timeline = [
     ["Placed", o.created_at],
@@ -67,12 +70,18 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
             </ul>
             <dl className="mt-4 space-y-1 border-t-[2px] border-ink/10 pt-3 font-mono text-sm">
               <div className="flex justify-between"><dt>Subtotal</dt><dd>{rupees(o.subtotal)}</dd></div>
-              {o.discount > 0 && <div className="flex justify-between"><dt>Pair price</dt><dd>−{rupees(o.discount)}</dd></div>}
+              {o.discount > 0 && <div className="flex justify-between"><dt>{o.coupon_code ? `Discounts (pair price, code ${o.coupon_code})` : "Pair price"}</dt><dd>−{rupees(o.discount)}</dd></div>}
               <div className="flex justify-between"><dt>Shipping</dt><dd>{o.shipping_fee ? rupees(o.shipping_fee) : "Free"}</dd></div>
               <div className="flex justify-between font-bold"><dt>Total</dt><dd>{rupees(o.total)}</dd></div>
             </dl>
           </Panel>
           <OrderControls id={o.id} status={o.status} isOwner={staff.role === "owner"} />
+          <ShipmentPanel
+            id={o.id}
+            status={o.status}
+            shipment={{ courier: o.courier, tracking_number: o.tracking_number, tracking_url: o.tracking_url, expected_delivery: o.expected_delivery }}
+            updates={updates}
+          />
         </div>
 
         <div className="space-y-6">
@@ -89,9 +98,6 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
               <br />
               {o.ship_city}, {o.ship_state} {o.ship_pincode}
             </p>
-            {o.tracking_number && (
-              <p className="mt-3 font-mono text-sm">{o.courier} · {o.tracking_number}</p>
-            )}
           </Panel>
           <Panel title="Payment">
             {payments.length === 0 ? (

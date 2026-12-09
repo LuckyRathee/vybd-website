@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Heavyweight 350 GSM hoodies with large illustrated artwork.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f3eee4",
-    theme_color: "#c4161c",
+    background_color: "#efebe6",
+    theme_color: "#0e0e0e",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },

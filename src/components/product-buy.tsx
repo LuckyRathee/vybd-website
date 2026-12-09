@@ -13,7 +13,7 @@ import { themeFor } from "@/lib/design-theme";
 import { themeVars } from "@/lib/palette";
 import { fitTitle, formatPrice, garmentTypeLabel } from "@/lib/format";
 import { pairPrice, pairSaving } from "@/lib/pricing";
-import { SIZES, type Design, type Size, type VersionKey } from "@/lib/types";
+import { type Design, type Size, type VersionKey } from "@/lib/types";
 
 /**
  * Gallery and buying controls for one design: colour (when there is more than
@@ -270,6 +270,7 @@ export function ProductBuy({ design }: { design: Design }) {
               <span className="-rotate-2 font-marker text-sm text-[var(--t-accent)]">runs big, by design</span>
             </div>
             <SizeRow
+              sizes={design.sizes}
               selected={size}
               onPick={setSize}
               isOk={(s) => ok(version, s)}
@@ -311,6 +312,7 @@ export function ProductBuy({ design }: { design: Design }) {
                 </div>
               </div>
               <SizeRow
+                sizes={design.sizes}
                 selected={otherSize}
                 onPick={(s) => setOtherSize(s === otherSize ? null : s)}
                 isOk={(s) => ok(other.key, s)}
@@ -377,6 +379,7 @@ export function ProductBuy({ design }: { design: Design }) {
 }
 
 function SizeRow({
+  sizes,
   selected,
   onPick,
   isOk,
@@ -384,6 +387,7 @@ function SizeRow({
   className,
   chipClass,
 }: {
+  sizes: Size[];
   selected: Size | null;
   onPick: (s: Size) => void;
   isOk: (s: Size) => boolean;
@@ -392,8 +396,8 @@ function SizeRow({
   chipClass: string;
 }) {
   return (
-    <div className={`grid grid-cols-5 ${className}`}>
-      {SIZES.map((s) => {
+    <div className={`grid ${sizes.length <= 5 ? "grid-cols-5" : sizes.length <= 6 ? "grid-cols-6" : "grid-cols-5"} ${className}`}>
+      {sizes.map((s) => {
         const okay = isOk(s);
         const on = s === selected;
         return (

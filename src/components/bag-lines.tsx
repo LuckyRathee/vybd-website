@@ -86,8 +86,15 @@ export function BagLines({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 /** With `shippingFee` (checkout) the shipping charge and the amount to pay are shown too. */
-export function BagSummary({ shippingFee }: { shippingFee?: number | null }) {
-  const { subtotal, count, pairs, pairDiscount, total } = useBag();
+export function BagSummary({
+  shippingFee,
+  coupon,
+}: {
+  shippingFee?: number | null;
+  coupon?: { code: string; discount: number } | null;
+}) {
+  const { subtotal, count, pairs, pairDiscount, total: bagTotal } = useBag();
+  const total = bagTotal === null ? null : bagTotal - (coupon?.discount ?? 0);
   const atCheckout = shippingFee !== undefined;
   return (
     <dl className="space-y-2 font-mono text-sm">
@@ -105,9 +112,15 @@ export function BagSummary({ shippingFee }: { shippingFee?: number | null }) {
           </div>
           <div className="flex justify-between border-t-[2px] border-ink/20 pt-2">
             <dt className="uppercase">Total</dt>
-            <dd className="font-bold">{formatPrice(total)}</dd>
+            <dd className="font-bold">{formatPrice(bagTotal)}</dd>
           </div>
         </>
+      )}
+      {coupon && (
+        <div className="flex justify-between text-red">
+          <dt className="uppercase">Code {coupon.code}</dt>
+          <dd className="font-bold">−{formatPrice(coupon.discount)}</dd>
+        </div>
       )}
       <div className="flex justify-between">
         <dt className="uppercase">Shipping</dt>

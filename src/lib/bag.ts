@@ -1,5 +1,5 @@
 import { pairSaving } from "@/lib/pricing";
-import { SIZES, type Design, type Size, type VersionKey } from "@/lib/types";
+import { type Design, type Size, type VersionKey } from "@/lib/types";
 
 /**
  * The bag stores identity only (design, version, size, quantity). Names and
@@ -52,7 +52,7 @@ export function parseBag(raw: string | null, designs: Design[]): BagLine[] {
     const design = typeof slug === "string" ? bySlug.get(slug) : undefined;
     if (!design || typeof slug !== "string") continue;
     if (version !== "a" && (version !== "b" || !design.hasVersions)) continue;
-    if (typeof size !== "string" || !(SIZES as readonly string[]).includes(size)) continue;
+    if (typeof size !== "string" || !(design.sizes as readonly string[]).includes(size)) continue;
     // Bags saved before colours existed have none: only safe when the design has a single colour.
     const colourName =
       typeof colour === "string" ? colour : design.colours.length === 1 ? design.colours[0].name : null;

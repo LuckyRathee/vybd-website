@@ -71,6 +71,9 @@ The single place where the state of every decision is recorded. Update this file
 
 | Date | Change |
 |---|---|
+| 2026-12-09 | Coupons: the owner creates, pauses and deletes codes at `/admin/coupons` (percent or flat, minimum order, usage limit, dates). Checkout has a code box; the code comes off after the pair price, shipping isn't discounted, and a use counts once the order is paid. Migration `20261211000100_coupon_usage.sql`. |
+| 2026-12-09 | Sizes per design: each design's admin page picks which of XS to 5XL it is sold in. Turning a size off hides it from the shop and keeps its stock row. Migration `20261211000000_design_sizes.sql`. |
+| 2026-12-09 | Order tracking: staff record the courier, tracking number, link and expected date, and post updates; customers see them at `/track` (order number + mobile) and on the order page. Migration `20261210000000_shipment_tracking.sql`. New logo mark used for all site icons and the payment sheet. |
 | 2026-12-09 | Account details and saved bag: Create account asks for name and mobile, then `/account/details` asks for the delivery address before anything else. Checkout fills from these. The bag is saved to the account (`customer_bags`), follows the shopper to any device, takes in anything picked as a guest at sign-in, and leaves the device at sign-out. Migration `20261209000000_customer_accounts.sql`. |
 | 2026-12-09 | Sign-in page at `/sign-in`: email + password (sign up, forgot password) and email code. Google sign-in left out by the owner. Needs `{{ .Token }}` in the Reset Password template. |
 | 2026-12-09 | Optional shopper accounts built (D23): sign in at `/account` with an emailed code, see every order placed with that email (guest ones too), checkout fills in from the last order. Supabase email templates must include `{{ .Token }}`. |

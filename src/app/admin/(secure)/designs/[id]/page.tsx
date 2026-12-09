@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { DesignDetails, PublishPanel, StockGrid, type EditorDesign } from "@/components/admin/design-editor";
+import { DesignDetails, PublishPanel, SizePicker, StockGrid, type EditorDesign } from "@/components/admin/design-editor";
 import { PhotosPanel } from "@/components/admin/photos-panel";
 import { Notice, PageHeader } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin/auth";
@@ -31,7 +31,7 @@ async function Editor({
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const select =
-    "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, has_versions, price, status, sort_order, design_colours(id, name, hex, sort_order), variants(id, sku, colour_id, version, size, stock, reserved), design_images(id, slot, version, colour_id, url, alt, sort_order, palette)";
+    "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, has_versions, price, sizes, status, sort_order, design_colours(id, name, hex, sort_order), variants(id, sku, colour_id, version, size, stock, reserved), design_images(id, slot, version, colour_id, url, alt, sort_order, palette)";
   const load = (cols: string) => db().from("designs").select(cols).eq("id", id).maybeSingle();
   const first = await load(select);
   // Before the palette migration has run, open the editor without photo colours.
@@ -68,6 +68,7 @@ async function Editor({
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
           <DesignDetails design={design} />
+          <SizePicker design={design} />
           <StockGrid design={design} />
           <PhotosPanel
             designId={design.id}

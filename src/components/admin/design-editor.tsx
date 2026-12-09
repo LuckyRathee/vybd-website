@@ -5,13 +5,14 @@ import { useActionState, useEffect, useState, useTransition } from "react";
 import {
   createStockRows,
   saveStock,
+  setDesignSizes,
   setDesignStatus,
   updateDesign,
   type ActionState,
 } from "@/app/admin/actions";
 import { Field, inputClass, Notice, Panel, rupees, StatusPill } from "@/components/admin/ui";
 import { Button } from "@/components/ui";
-import { SIZES } from "@/lib/types";
+import { ALL_SIZES, SIZES, sortSizes } from "@/lib/types";
 
 export type EditorDesign = {
   id: string;
@@ -26,6 +27,7 @@ export type EditorDesign = {
   price: number | null;
   status: "draft" | "live" | "archived";
   sort_order: number;
+  sizes?: string[] | null;
   design_colours: { id: string; name: string; hex: string; sort_order: number }[];
   variants: {
     id: string;
@@ -128,6 +130,55 @@ export function DesignDetails({ design }: { design: EditorDesign }) {
   );
 }
 
+function designSizes(design: EditorDesign) {
+  return design.sizes?.length ? sortSizes(design.sizes) : [...SIZES];
+}
+
+/** Which sizes this design is sold in. */
+export function SizePicker({ design }: { design: EditorDesign }) {
+  const saved = designSizes(design);
+  const [picked, setPicked] = useState<string[]>(saved);
+  const [state, setState] = useState<ActionState>({});
+  const [pending, start] = useTransition();
+  useRefreshOnOk(state);
+  const changed = picked.join() !== saved.join();
+
+  return (
+    <Panel title="Sizes">
+      <p className="text-sm">Tick the sizes this design is sold in. Customers only see these.</p>
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Sizes sold">
+        {ALL_SIZES.map((s) => {
+          const on = picked.includes(s);
+          return (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setPicked((p) => (on ? p.filter((x) => x !== s) : sortSizes([...p, s])))}
+              className={`h-11 min-w-14 rounded-lg border-[2.5px] border-ink px-3 font-mono text-sm font-bold ${on ? "bg-ink text-paper" : "bg-white text-ink/50 line-through"}`}
+            >
+              {s}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        Turning a size off hides it from the shop and keeps its stock count. New sizes start at zero stock.
+      </p>
+      {state.error && <div className="mt-3"><Notice tone="error">{state.error}</Notice></div>}
+      {state.ok && !changed && <div className="mt-3"><Notice>{state.ok}</Notice></div>}
+      <Button
+        type="button"
+        className="mt-4"
+        disabled={pending || !changed || picked.length === 0}
+        onClick={() => start(async () => setState(await setDesignSizes(design.id, picked)))}
+      >
+        {pending ? "Saving…" : picked.length === 0 ? "Pick at least one size" : "Save sizes"}
+      </Button>
+    </Panel>
+  );
+}
+
 export function StockGrid({ design }: { design: EditorDesign }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(saveStock.bind(null, design.id), {});
   useRefreshOnOk(state);
@@ -136,6 +187,7 @@ export function StockGrid({ design }: { design: EditorDesign }) {
   const [creating, startCreate] = useTransition();
 
   const combos = stockCombos(design);
+  const SIZES = designSizes(design);
   const byKey = new Map(design.variants.map((v) => [`${v.colour_id}:${v.version}:${v.size}`, v]));
   const missingRows = combos.some((c) => SIZES.some((s) => !byKey.has(`${c.colourId}:${c.version}:${s}`)));
 

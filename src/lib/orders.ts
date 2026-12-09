@@ -2,8 +2,9 @@ import "server-only";
 import { normalisePhone, validateCheckout, type CheckoutDetails, type FieldErrors } from "@/lib/address";
 import { clampQty, type BagLine } from "@/lib/bag";
 import { pairSaving, shippingFor } from "@/lib/pricing";
+import { checkCoupon } from "@/lib/coupons";
 import { db } from "@/lib/supabase/admin";
-import { SIZES, type Design, type Size, type VersionKey } from "@/lib/types";
+import { isSize, type Design, type Size, type VersionKey } from "@/lib/types";
 
 /*
  * Server side of the checkout (docs/07). Everything the customer pays is
@@ -16,6 +17,7 @@ type DesignRow = {
   name: string;
   price: number | null;
   has_versions: boolean;
+  sizes: string[] | null;
   version_a_label: string;
   version_b_label: string;
   design_colours: { id: string; name: string }[];
@@ -39,9 +41,13 @@ export type PricedOrder = {
   discount: number;
   shipping_fee: number;
   total: number;
+  /** Pair price saving; `discount` is this plus the coupon. */
+  pair_discount: number;
+  coupon_code: string | null;
+  coupon_discount: number;
 };
 
-export type PriceResult = { ok: true; order: PricedOrder } | { ok: false; error: string };
+export type PriceResult = { ok: true; order: PricedOrder } | { ok: false; error: string; coupon?: boolean };
 
 /** Clean the browser's bag: known shapes only, merged, quantities clamped. */
 export function cleanBag(raw: unknown): BagLine[] {
@@ -52,7 +58,7 @@ export function cleanBag(raw: unknown): BagLine[] {
     const { slug, colour, version, size, qty } = item as Record<string, unknown>;
     if (typeof slug !== "string" || typeof colour !== "string") continue;
     if (version !== "a" && version !== "b") continue;
-    if (typeof size !== "string" || !(SIZES as readonly string[]).includes(size)) continue;
+    if (!isSize(size)) continue;
     const key = `${slug}:${colour}:${version}:${size}`;
     const prev = merged.get(key);
     const n = clampQty(Number(qty) + (prev?.qty ?? 0));
@@ -81,7 +87,7 @@ export function checkDetails(d: CheckoutDetails): FieldErrors {
 }
 
 /** Price the bag from fresh database rows (never the cached catalogue). */
-export async function priceBag(bag: BagLine[]): Promise<PriceResult> {
+export async function priceBag(bag: BagLine[], coupon?: string | null): Promise<PriceResult> {
   if (bag.length === 0) return { ok: false, error: "Your bag is empty." };
 
   const slugs = [...new Set(bag.map((l) => l.slug))];
@@ -89,7 +95,7 @@ export async function priceBag(bag: BagLine[]): Promise<PriceResult> {
     db()
       .from("designs")
       .select(
-        "slug, name, price, has_versions, version_a_label, version_b_label, design_colours(id, name), variants(id, colour_id, version, size, sku, stock, reserved)",
+        "slug, name, price, has_versions, sizes, version_a_label, version_b_label, design_colours(id, name), variants(id, colour_id, version, size, sku, stock, reserved)",
       )
       .eq("status", "live")
       .in("slug", slugs),
@@ -108,7 +114,8 @@ export async function priceBag(bag: BagLine[]): Promise<PriceResult> {
     const colour = d.design_colours.find((c) => c.name === l.colour);
     const variant = colour && d.variants.find((v) => v.colour_id === colour.id && v.version === l.version && v.size === l.size);
     const label = `${d.name}, ${l.colour}${d.has_versions ? `, ${l.version === "a" ? d.version_a_label : d.version_b_label}` : ""}, size ${l.size}`;
-    if (!variant) return { ok: false, error: `${label} is not sold. Remove it from your bag.` };
+    const offered = !d.sizes?.length || d.sizes.includes(l.size);
+    if (!variant || !offered) return { ok: false, error: `${label} is not sold. Remove it from your bag.` };
     const available = variant.stock - variant.reserved;
     if (available < l.qty) {
       return {
@@ -138,12 +145,33 @@ export async function priceBag(bag: BagLine[]): Promise<PriceResult> {
   const subtotal = lines.reduce((n, l) => n + l.unit_price * l.quantity, 0);
   let discount = 0;
   for (const g of pairs.values()) discount += Math.min(g.a, g.b) * g.saving;
-  const afterDiscount = subtotal - discount;
-  const shipping_fee = shippingFor(afterDiscount, {
+  const afterPairs = subtotal - discount;
+  // Shipping follows the pair-price total, so a coupon never takes free shipping away.
+  const shipping_fee = shippingFor(afterPairs, {
     fee: settings?.shipping_fee ?? null,
     freeFrom: settings?.free_shipping_threshold ?? null,
   });
-  return { ok: true, order: { lines, subtotal, discount, shipping_fee, total: afterDiscount + shipping_fee } };
+  let coupon_code: string | null = null;
+  let coupon_discount = 0;
+  if (coupon) {
+    const c = await checkCoupon(coupon, afterPairs);
+    if (!c.ok) return { ok: false, error: c.error, coupon: true };
+    coupon_code = c.code;
+    coupon_discount = c.discount;
+  }
+  return {
+    ok: true,
+    order: {
+      lines,
+      subtotal,
+      discount: discount + coupon_discount,
+      pair_discount: discount,
+      coupon_code,
+      coupon_discount,
+      shipping_fee,
+      total: afterPairs - coupon_discount + shipping_fee,
+    },
+  };
 }
 
 export function orderRow(d: CheckoutDetails, o: PricedOrder) {
@@ -160,6 +188,7 @@ export function orderRow(d: CheckoutDetails, o: PricedOrder) {
     discount: o.discount,
     shipping_fee: o.shipping_fee,
     total: o.total,
+    coupon_code: o.coupon_code,
   };
 }
 

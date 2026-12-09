@@ -5,8 +5,20 @@
 
 import type { Palette } from "@/lib/palette";
 
-export const SIZES = ["S", "M", "L", "XL", "XXL"] as const;
-export type Size = (typeof SIZES)[number];
+/** Every size the shop can sell, smallest first. Each design picks its own from these. */
+export const ALL_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"] as const;
+export type Size = (typeof ALL_SIZES)[number];
+/** The sizes a new design starts with. */
+export const SIZES: readonly Size[] = ["S", "M", "L", "XL", "XXL"];
+
+export function isSize(s: unknown): s is Size {
+  return typeof s === "string" && (ALL_SIZES as readonly string[]).includes(s);
+}
+
+/** Known sizes only, no repeats, smallest first. */
+export function sortSizes(list: readonly unknown[]): Size[] {
+  return ALL_SIZES.filter((s) => list.includes(s));
+}
 
 export type GarmentType = "zipper" | "pullover";
 export type PrintMethod = "dtf" | "embroidery" | "mixed";
@@ -68,6 +80,8 @@ export type Design = {
    * tracked (seed mode without a database), and every size is available.
    */
   stock: Record<string, Record<VersionKey, Record<Size, number>>> | null;
+  /** Sizes this design is sold in, smallest first. */
+  sizes: Size[];
   /** Product photos; empty until uploaded, in which case drawings are shown. */
   images: DesignImage[];
 };
