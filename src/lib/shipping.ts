@@ -48,7 +48,9 @@ export type Tracking = {
   number: string;
   status: string;
   city: string;
-  items: { name: string; detail: string; quantity: number }[];
+  items: { name: string; detail: string; quantity: number; parcel: 1 | 2 }[];
+  /** The second parcel of a two-address order (city only), else null. */
+  parcel2: { city: string; courier: string | null; trackingNumber: string | null; trackingUrl: string | null } | null;
   courier: string | null;
   trackingNumber: string | null;
   trackingUrl: string | null;
@@ -58,7 +60,7 @@ export type Tracking = {
 };
 
 export const TRACKING_COLUMNS =
-  "id, number, status, ship_city, courier, tracking_number, tracking_url, expected_delivery, paid_at, packed_at, shipped_at, delivered_at, cancelled_at, refunded_at, order_lines(design_name, version_label, colour_name, size, quantity), order_updates(message, location, created_at)";
+  "id, number, status, ship_city, courier, tracking_number, tracking_url, expected_delivery, paid_at, packed_at, shipped_at, delivered_at, cancelled_at, refunded_at, ship2_city, parcel2_courier, parcel2_tracking_number, parcel2_tracking_url, order_lines(design_name, version_label, colour_name, size, quantity, parcel), order_updates(message, location, created_at)";
 
 type Row = {
   number: string;
@@ -74,7 +76,11 @@ type Row = {
   delivered_at: string | null;
   cancelled_at: string | null;
   refunded_at: string | null;
-  order_lines: { design_name: string; version_label: string; colour_name: string; size: string; quantity: number }[] | null;
+  ship2_city?: string | null;
+  parcel2_courier?: string | null;
+  parcel2_tracking_number?: string | null;
+  parcel2_tracking_url?: string | null;
+  order_lines: { design_name: string; version_label: string; colour_name: string; size: string; quantity: number; parcel?: number }[] | null;
   order_updates: { message: string; location: string; created_at: string }[] | null;
 };
 
@@ -99,7 +105,16 @@ export function toTracking(o: Row): Tracking {
       name: l.design_name,
       detail: [l.colour_name, l.version_label, `Size ${l.size}`].filter(Boolean).join(" · "),
       quantity: l.quantity,
+      parcel: (l.parcel === 2 ? 2 : 1) as 1 | 2,
     })),
+    parcel2: o.ship2_city
+      ? {
+          city: o.ship2_city,
+          courier: o.parcel2_courier ?? null,
+          trackingNumber: o.parcel2_tracking_number ?? null,
+          trackingUrl: trackingLink(o.parcel2_courier ?? null, o.parcel2_tracking_number ?? null, o.parcel2_tracking_url ?? null),
+        }
+      : null,
     courier: o.courier,
     trackingNumber: o.tracking_number,
     trackingUrl: trackingLink(o.courier, o.tracking_number, o.tracking_url),

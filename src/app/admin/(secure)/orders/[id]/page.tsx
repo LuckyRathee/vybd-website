@@ -18,15 +18,16 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
   const { data: o } = await db()
     .from("orders")
     .select(
-      "*, order_lines(design_name, version_label, colour_name, size, quantity, unit_price, sku), payments(gateway_order_id, gateway_payment_id, status, method, amount, refund_reference), order_updates(id, message, location, created_at)",
+      "*, order_lines(design_name, version_label, colour_name, size, quantity, unit_price, sku, parcel), payments(gateway_order_id, gateway_payment_id, status, method, amount, refund_reference), order_updates(id, message, location, created_at)",
     )
     .eq("id", id)
     .maybeSingle();
   if (!o) notFound();
 
-  type L = { design_name: string; version_label: string; colour_name: string; size: string; quantity: number; unit_price: number; sku: string };
+  type L = { design_name: string; version_label: string; colour_name: string; size: string; quantity: number; unit_price: number; sku: string; parcel?: number };
   type P = { gateway_order_id: string; gateway_payment_id: string | null; status: string; method: string | null; amount: number; refund_reference: string | null };
   const lines = o.order_lines as L[];
+  const twoParcels = !!o.ship2_name;
   const payments = o.payments as P[];
   type U = { id: string; message: string; location: string; created_at: string };
   const updates = ((o.order_updates ?? []) as U[]).sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -60,6 +61,11 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
                 <li key={l.sku} className="flex justify-between gap-3 text-sm">
                   <span>
                     <span className="font-bold">{l.design_name}</span> ×{l.quantity}
+                    {twoParcels && (
+                      <span className={`ml-2 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${l.parcel === 2 ? "bg-red text-paper" : "bg-ink/10"}`}>
+                        Parcel {l.parcel ?? 1} · {l.parcel === 2 ? o.ship2_name : o.customer_name}
+                      </span>
+                    )}
                     <span className="block font-mono text-xs text-muted uppercase">
                       {[l.colour_name, l.version_label, `Size ${l.size}`].filter(Boolean).join(" · ")} · {l.sku}
                     </span>
@@ -80,6 +86,11 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
             id={o.id}
             status={o.status}
             shipment={{ courier: o.courier, tracking_number: o.tracking_number, tracking_url: o.tracking_url, expected_delivery: o.expected_delivery }}
+            parcel2={
+              twoParcels
+                ? { courier: o.parcel2_courier, tracking_number: o.parcel2_tracking_number, tracking_url: o.parcel2_tracking_url }
+                : null
+            }
             updates={updates}
           />
         </div>
@@ -99,6 +110,20 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
               {o.ship_city}, {o.ship_state} {o.ship_pincode}
             </p>
           </Panel>
+          {twoParcels && (
+            <Panel title="Parcel 2 goes to">
+              <p className="font-bold">{o.ship2_name}</p>
+              <p className="text-sm">
+                <a className="underline" href={`tel:+91${o.ship2_phone}`}>+91 {o.ship2_phone}</a>
+              </p>
+              <p className="mt-3 text-sm">
+                {o.ship2_line1}
+                {o.ship2_line2 && <><br />{o.ship2_line2}</>}
+                <br />
+                {o.ship2_city}, {o.ship2_state} {o.ship2_pincode}
+              </p>
+            </Panel>
+          )}
           <Panel title="Payment">
             {payments.length === 0 ? (
               <p className="text-sm text-muted">No payment started.</p>

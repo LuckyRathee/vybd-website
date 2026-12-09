@@ -28,6 +28,15 @@ const empty: CheckoutDetails = {
   pincode: "",
 };
 
+type Second = Omit<CheckoutDetails, "email">;
+const emptySecond: Second = { name: "", phone: "", line1: "", line2: "", city: "", state: "", pincode: "" };
+
+function validateSecond(d: Second): FieldErrors {
+  const e = validateCheckout({ ...d, email: "second@example.com" });
+  for (const k of Object.keys(e) as (keyof FieldErrors)[]) e[k] = e[k]!.replace("your ", "their ");
+  return e;
+}
+
 type Opened = Extract<StartResult, { ok: true }> & { fingerprint: string };
 
 /* Razorpay's hosted payment sheet (docs/07): card and UPI details go straight to Razorpay. */
@@ -80,6 +89,12 @@ export function CheckoutForm({ shipping, paymentsReady }: { shipping: ShippingRu
   const [codeInput, setCodeInput] = useState("");
   const [codeBusy, setCodeBusy] = useState(false);
   const [couponMsg, setCouponMsg] = useState<string | null>(null);
+  const [splitOn, setSplitOn] = useState(false);
+  const [second, setSecond] = useState<Second>(emptySecond);
+  const [secondErrors, setSecondErrors] = useState<FieldErrors>({});
+  const [toSecond, setToSecond] = useState<string[]>([]);
+  const split = splitOn && lines.length >= 2;
+  const secondKeys = toSecond.filter((k) => lines.some((l) => lineKey(l) === k));
   const bagKey = lines.map((l) => `${lineKey(l)}:${l.qty}`).join("|");
 
   async function tryCode(code = codeInput) {
@@ -142,7 +157,8 @@ export function CheckoutForm({ shipping, paymentsReady }: { shipping: ShippingRu
     );
   }
 
-  const shippingFee = total === null ? null : shippingFor(total, shipping);
+  // Each parcel pays the shipping fee, unless the whole order ships free.
+  const shippingFee = total === null ? null : shippingFor(total, shipping) * (split ? 2 : 1);
   const toPay = total === null ? null : total - (coupon?.discount ?? 0) + (shippingFee ?? 0);
 
   const set = (k: keyof CheckoutDetails) => (e: { target: { value: string } }) => {
@@ -152,12 +168,39 @@ export function CheckoutForm({ shipping, paymentsReady }: { shipping: ShippingRu
     if (checked) setErrors(validateCheckout(next));
   };
 
+  const setTwo = (k: keyof Second) => (e: { target: { value: string } }) => {
+    const next = { ...second, [k]: e.target.value };
+    setSecond(next);
+    if (checked) setSecondErrors(validateSecond(next));
+  };
+
+  function toggleSplit(on: boolean) {
+    setSplitOn(on);
+    if (on && secondKeys.length === 0 && lines.length >= 2) setToSecond([lineKey(lines[lines.length - 1])]);
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
     const found = validateCheckout(details);
     setErrors(found);
     setChecked(true);
+    if (split) {
+      const foundTwo = validateSecond(second);
+      setSecondErrors(foundTwo);
+      if (Object.keys(found).length === 0 && Object.keys(foundTwo).length > 0) {
+        setMessage({ tone: "error", text: "Check the second address." });
+        setTimeout(() => document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus());
+        return;
+      }
+      if (Object.keys(found).length === 0 && (secondKeys.length === 0 || secondKeys.length === lines.length)) {
+        setMessage({
+          tone: "error",
+          text: secondKeys.length === 0 ? "Pick at least one item for the second address." : "Keep at least one item for your own address.",
+        });
+        return;
+      }
+    }
     setMessage(null);
     if (Object.keys(found).length > 0) {
       document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
@@ -173,14 +216,16 @@ export function CheckoutForm({ shipping, paymentsReady }: { shipping: ShippingRu
         return;
       }
       const bag = lines.map(({ slug, colour, version, size, qty }) => ({ slug, colour, version, size, qty }));
-      const fingerprint = JSON.stringify([bag, details, coupon?.code ?? null]);
+      const secondDelivery = split ? { address: second, lines: secondKeys } : null;
+      const fingerprint = JSON.stringify([bag, details, coupon?.code ?? null, secondDelivery]);
 
       // Reopen the same order after a closed or failed sheet, while it still has time left.
       let order = opened.current;
       if (!order || order.fingerprint !== fingerprint || msLeft(order.expiresAt) < MIN_LEFT_MS) {
-        const res = await startPayment(bag, details, coupon?.code ?? null);
+        const res = await startPayment(bag, details, coupon?.code ?? null, secondDelivery);
         if (!res.ok) {
           if (res.fieldErrors) setErrors(res.fieldErrors);
+          if (res.secondErrors) setSecondErrors(res.secondErrors);
           if (res.coupon) {
             setCoupon(null);
             setCouponMsg(res.error);
@@ -335,6 +380,95 @@ export function CheckoutForm({ shipping, paymentsReady }: { shipping: ShippingRu
             </Field>
           </div>
         </fieldset>
+
+        {lines.length >= 2 && (
+          <fieldset className="space-y-4">
+            <legend className="font-mono text-xs font-bold uppercase">03 · Two addresses</legend>
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border-[3px] border-ink bg-white p-3 shadow-hard-sm">
+              <input
+                type="checkbox"
+                checked={splitOn}
+                onChange={(e) => toggleSplit(e.target.checked)}
+                className="mt-0.5 size-5 accent-[var(--color-red,#c4161c)]"
+              />
+              <span>
+                <span className="block font-bold">Send some of this to someone else</span>
+                <span className="text-sm text-muted">
+                  One hoodie to you, one to them. Same order, same payment, two parcels.
+                  {shipping.fee ? " Each parcel is shipped separately." : ""}
+                </span>
+              </span>
+            </label>
+            {split && (
+              <>
+                <ul className="space-y-2" aria-label="Where each item goes">
+                  {lines.map((l) => {
+                    const k = lineKey(l);
+                    const theirs = secondKeys.includes(k);
+                    const pick = (toThem: boolean) =>
+                      setToSecond((prev) => (toThem ? [...prev.filter((x) => x !== k), k] : prev.filter((x) => x !== k)));
+                    return (
+                      <li key={k} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-ink/20 px-3 py-2">
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-bold">{l.design.name}</span>
+                          <span className="font-mono text-[0.6875rem] text-muted uppercase">
+                            {variantLabel(l.design, l.colour, l.version, l.size)} · ×{l.qty}
+                          </span>
+                        </span>
+                        <span className="flex gap-1" role="group" aria-label={`Send ${l.design.name} to`}>
+                          {[false, true].map((toThem) => (
+                            <button
+                              key={String(toThem)}
+                              type="button"
+                              aria-pressed={theirs === toThem}
+                              onClick={() => pick(toThem)}
+                              className={`h-9 rounded-lg border-2 border-ink px-3 font-mono text-[11px] font-bold uppercase ${theirs === toThem ? "bg-ink text-paper" : "bg-white"}`}
+                            >
+                              {toThem ? "Them" : "Me"}
+                            </button>
+                          ))}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {lines.some((l) => l.qty > 1) && (
+                  <p className="text-xs text-muted">An item with a quantity above 1 goes to one address as a whole.</p>
+                )}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Their full name" error={secondErrors.name}>
+                    <input autoComplete="off" value={second.name} onChange={setTwo("name")} {...a(secondErrors.name)} />
+                  </Field>
+                  <Field label="Their mobile number" hint="For the courier" error={secondErrors.phone}>
+                    <input type="tel" inputMode="tel" autoComplete="off" value={second.phone} onChange={setTwo("phone")} {...a(secondErrors.phone)} />
+                  </Field>
+                </div>
+                <Field label="House number and street" error={secondErrors.line1}>
+                  <input autoComplete="off" value={second.line1} onChange={setTwo("line1")} {...a(secondErrors.line1)} />
+                </Field>
+                <Field label="Area, landmark (optional)">
+                  <input autoComplete="off" value={second.line2} onChange={setTwo("line2")} {...a()} />
+                </Field>
+                <div className="grid gap-4 sm:grid-cols-[1fr_1fr_0.8fr]">
+                  <Field label="City" error={secondErrors.city}>
+                    <input autoComplete="off" value={second.city} onChange={setTwo("city")} {...a(secondErrors.city)} />
+                  </Field>
+                  <Field label="State" error={secondErrors.state}>
+                    <select value={second.state} onChange={setTwo("state")} {...a(secondErrors.state)}>
+                      <option value="">Choose</option>
+                      {INDIAN_STATES.map((st) => (
+                        <option key={st}>{st}</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="PIN code" error={secondErrors.pincode}>
+                    <input inputMode="numeric" autoComplete="off" maxLength={6} value={second.pincode} onChange={setTwo("pincode")} {...a(secondErrors.pincode)} />
+                  </Field>
+                </div>
+              </>
+            )}
+          </fieldset>
+        )}
       </div>
 
       <aside className="h-fit space-y-5 rounded-2xl border-[3px] border-ink bg-white p-5 shadow-hard md:sticky md:top-28">
@@ -359,6 +493,7 @@ export function CheckoutForm({ shipping, paymentsReady }: { shipping: ShippingRu
                 <span className="block truncate font-bold">{l.design.name}</span>
                 <span className="font-mono text-[0.6875rem] text-muted uppercase">
                   {variantLabel(l.design, l.colour, l.version, l.size)} · ×{l.qty}
+                  {split && secondKeys.includes(lineKey(l)) && <span className="text-red"> · to {second.name.trim().split(" ")[0] || "them"}</span>}
                 </span>
               </span>
               <span className="font-mono text-sm font-bold">

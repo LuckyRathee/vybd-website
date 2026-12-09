@@ -100,6 +100,28 @@ export async function updateShipment(orderId: string, _prev: ActionState, form: 
   return { ok: "Shipping details saved." };
 }
 
+/** Courier and tracking for the second parcel of a two-address order. */
+export async function updateParcel2(orderId: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const shipment = readShipment(form);
+  if (!("courier" in shipment)) return shipment;
+  const { data, error } = await db()
+    .from("orders")
+    .update({
+      parcel2_courier: shipment.courier,
+      parcel2_tracking_number: shipment.tracking_number,
+      parcel2_tracking_url: shipment.tracking_url,
+    })
+    .eq("id", orderId)
+    .not("ship2_name", "is", null)
+    .in("status", ["paid", "packed", "shipped", "delivered"])
+    .select("id");
+  if (error) return { error: `Could not save: ${error.message}` };
+  if (!data?.length) return { error: "This order has no second parcel to ship." };
+  revalidatePath(`/admin/orders/${orderId}`);
+  return { ok: "Parcel 2 details saved." };
+}
+
 /** Adds a note the shopper sees on the tracking page, like "Out for delivery". */
 export async function addOrderUpdate(orderId: string, _prev: ActionState, form: FormData): Promise<ActionState> {
   const staff = await requireAdmin();

@@ -4,7 +4,17 @@ import { updateTag } from "next/cache";
 import { headers } from "next/headers";
 import type { FieldErrors } from "@/lib/address";
 import { CATALOGUE_TAG } from "@/lib/catalogue";
-import { cancelUnpaid, checkDetails, cleanBag, cleanDetails, orderRow, priceBag } from "@/lib/orders";
+import {
+  cancelUnpaid,
+  checkDetails,
+  checkSecond,
+  cleanBag,
+  cleanDetails,
+  cleanSecond,
+  orderRow,
+  priceBag,
+  splitParcels,
+} from "@/lib/orders";
 import {
   capturePayment,
   checkoutSignatureValid,
@@ -26,7 +36,10 @@ export type StartResult =
       amount: number;
       expiresAt: string;
     }
-  | { ok: false; error: string; fieldErrors?: FieldErrors; coupon?: boolean };
+  | { ok: false; error: string; fieldErrors?: FieldErrors; secondErrors?: FieldErrors; coupon?: boolean };
+
+/** Items going to a second address: the address, and the bag lines ("slug:colour:version:size") sent there. */
+export type SecondDelivery = { address: unknown; lines: string[] };
 
 export type CouponResult = { ok: true; code: string; discount: number } | { ok: false; error: string };
 
@@ -58,19 +71,38 @@ export async function applyCoupon(rawBag: unknown, rawCode: unknown): Promise<Co
  * server, create the order with stock reserved, and open a Razorpay order for
  * exactly that amount.
  */
-export async function startPayment(rawBag: unknown, rawDetails: unknown, rawCoupon?: unknown): Promise<StartResult> {
+export async function startPayment(
+  rawBag: unknown,
+  rawDetails: unknown,
+  rawCoupon?: unknown,
+  rawSecond?: SecondDelivery | null,
+): Promise<StartResult> {
   if (!hasDatabase() || !razorpayKeys().ready) return { ok: false, error: "Payments are not switched on yet." };
 
   const details = cleanDetails(rawDetails);
   const fieldErrors = checkDetails(details);
   if (Object.keys(fieldErrors).length > 0) return { ok: false, error: "Check the highlighted details.", fieldErrors };
 
+  const second = rawSecond ? cleanSecond(rawSecond.address) : null;
+  if (second) {
+    const secondErrors = checkSecond(second);
+    if (Object.keys(secondErrors).length > 0) {
+      return { ok: false, error: "Check the second address.", secondErrors };
+    }
+  }
+
+  const bag = cleanBag(rawBag);
   const coupon = typeof rawCoupon === "string" && rawCoupon.trim() ? rawCoupon.slice(0, 40) : null;
-  const priced = await priceBag(cleanBag(rawBag), coupon);
+  let priced = await priceBag(bag, coupon);
   if (!priced.ok) return priced;
+  if (second) {
+    const keys = new Set(Array.isArray(rawSecond?.lines) ? rawSecond.lines.filter((k) => typeof k === "string") : []);
+    priced = splitParcels(priced.order, bag.map((l) => keys.has(`${l.slug}:${l.colour}:${l.version}:${l.size}`)));
+    if (!priced.ok) return priced;
+  }
   const order = priced.order;
 
-  const { data, error } = await db().rpc("place_order", { p_order: orderRow(details, order), p_lines: order.lines });
+  const { data, error } = await db().rpc("place_order", { p_order: orderRow(details, order, second), p_lines: order.lines });
   if (error) {
     if (/out_of_stock/.test(error.message)) {
       updateTag(CATALOGUE_TAG);

@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import type { ActionState } from "@/app/admin/actions";
-import { addOrderUpdate, deleteOrderUpdate, updateShipment } from "@/app/admin/order-actions";
+import { addOrderUpdate, deleteOrderUpdate, updateParcel2, updateShipment } from "@/app/admin/order-actions";
 import { Field, inputClass, Notice, Panel } from "@/components/admin/ui";
 import { Button } from "@/components/ui";
 import { COURIERS, suggestedLink, when } from "@/lib/shipping";
@@ -67,7 +67,56 @@ export function ShippingFields({ initial, fe }: { initial?: Shipment; fe: Record
 type Update = { id: string; message: string; location: string; created_at: string };
 
 /** Shipping details and customer-facing updates on the admin order page. */
-export function ShipmentPanel({ id, status, shipment, updates }: { id: string; status: string; shipment: Shipment; updates: Update[] }) {
+export type Parcel2 = { courier: string | null; tracking_number: string | null; tracking_url: string | null };
+
+/** Courier and tracking for the second address of a two-address order. */
+function Parcel2Form({ id, parcel }: { id: string; parcel: Parcel2 }) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(updateParcel2.bind(null, id), {});
+  const [courier, setCourier] = useState(parcel.courier ?? "");
+  const [awb, setAwb] = useState(parcel.tracking_number ?? "");
+  const auto = suggestedLink(courier, awb.trim());
+  const fe = state.fieldErrors ?? {};
+  return (
+    <form action={action} className="space-y-3 rounded-xl border-[2.5px] border-dashed border-red p-3">
+      <p className="font-mono text-xs font-bold uppercase">Parcel 2 · second address</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Courier" error={fe.courier}>
+          <input name="courier" list="vybd-couriers-2" value={courier} onChange={(e) => setCourier(e.target.value)} className={inputClass} autoComplete="off" />
+          <datalist id="vybd-couriers-2">
+            {COURIERS.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+        </Field>
+        <Field label="Tracking / AWB" error={fe.tracking}>
+          <input name="tracking" value={awb} onChange={(e) => setAwb(e.target.value)} className={`${inputClass} font-mono`} autoComplete="off" />
+        </Field>
+        <Field label="Tracking link" hint="Optional" error={fe.tracking_url}>
+          <input name="tracking_url" type="url" defaultValue={parcel.tracking_url ?? ""} className={inputClass} placeholder={auto || "https://"} />
+        </Field>
+      </div>
+      <Button type="submit" disabled={pending}>
+        {pending ? "Saving…" : parcel.tracking_number ? "Save parcel 2" : "Add parcel 2 tracking"}
+      </Button>
+      {state.error && <Notice tone="error">{state.error}</Notice>}
+      {state.ok && <Notice>{state.ok}</Notice>}
+    </form>
+  );
+}
+
+export function ShipmentPanel({
+  id,
+  status,
+  shipment,
+  parcel2 = null,
+  updates,
+}: {
+  id: string;
+  status: string;
+  shipment: Shipment;
+  parcel2?: Parcel2 | null;
+  updates: Update[];
+}) {
   const shipped = status === "shipped" || status === "delivered";
   const canPost = ["paid", "packed", "shipped", "delivered"].includes(status);
   const [editing, setEditing] = useState(false);
@@ -124,7 +173,8 @@ export function ShipmentPanel({ id, status, shipment, updates }: { id: string; s
             {saveState.ok && <Notice>{saveState.ok}</Notice>}
           </form>
         )}
-        {!shipped && <p className="text-sm text-muted">Courier details are added with “Mark shipped”.</p>}
+        {!shipped && <p className="text-sm text-muted">Courier details are added with “Mark shipped”{parcel2 ? " (parcel 1)" : ""}.</p>}
+        {parcel2 && canPost && <Parcel2Form id={id} parcel={parcel2} />}
 
         {canPost && (
           <form action={post} className="space-y-3 border-t-[2px] border-ink/10 pt-4">

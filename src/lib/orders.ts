@@ -33,6 +33,8 @@ export type OrderLine = {
   size: Size;
   colour_name: string;
   sku: string;
+  /** 1 = main address, 2 = second address. */
+  parcel?: 1 | 2;
 };
 
 export type PricedOrder = {
@@ -84,6 +86,39 @@ export function cleanDetails(raw: unknown): CheckoutDetails {
 
 export function checkDetails(d: CheckoutDetails): FieldErrors {
   return validateCheckout(d);
+}
+
+export type SecondAddress = Omit<CheckoutDetails, "email">;
+
+/** The second delivery address, cleaned. Null when the shopper isn't using one. */
+export function cleanSecond(raw: unknown): SecondAddress | null {
+  if (!raw || typeof raw !== "object") return null;
+  const { email: _email, ...rest } = cleanDetails(raw);
+  void _email;
+  return rest;
+}
+
+/** Field errors for the second address (no email asked). */
+export function checkSecond(d: SecondAddress): FieldErrors {
+  const e = validateCheckout({ ...d, email: "second@example.com" });
+  return Object.fromEntries(Object.entries(e).map(([k, v]) => [k, v.replace("your ", "their ")]));
+}
+
+/**
+ * Splits a priced order into two parcels. `toSecond[i]` says whether bag line i
+ * goes to the second address; priced lines are in bag order. Each parcel pays
+ * the shipping fee, unless the whole order ships free.
+ */
+export function splitParcels(order: PricedOrder, toSecond: boolean[]): PriceResult {
+  const lines = order.lines.map((l, i) => ({ ...l, parcel: (toSecond[i] ? 2 : 1) as 1 | 2 }));
+  const second = lines.filter((l) => l.parcel === 2).length;
+  if (second === 0) return { ok: false, error: "Pick at least one item for the second address." };
+  if (second === lines.length) return { ok: false, error: "Keep at least one item for your own address, or change the main address." };
+  const extra = order.shipping_fee;
+  return {
+    ok: true,
+    order: { ...order, lines, shipping_fee: order.shipping_fee + extra, total: order.total + extra },
+  };
 }
 
 /** Price the bag from fresh database rows (never the cached catalogue). */
@@ -174,8 +209,19 @@ export async function priceBag(bag: BagLine[], coupon?: string | null): Promise<
   };
 }
 
-export function orderRow(d: CheckoutDetails, o: PricedOrder) {
+export function orderRow(d: CheckoutDetails, o: PricedOrder, second?: SecondAddress | null) {
   return {
+    ...(second
+      ? {
+          ship2_name: second.name,
+          ship2_phone: normalisePhone(second.phone),
+          ship2_line1: second.line1,
+          ship2_line2: second.line2,
+          ship2_city: second.city,
+          ship2_state: second.state,
+          ship2_pincode: second.pincode,
+        }
+      : {}),
     customer_name: d.name,
     phone: normalisePhone(d.phone),
     email: d.email,

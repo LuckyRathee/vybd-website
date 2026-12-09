@@ -67,7 +67,7 @@ async function OrderDetails({
           await db()
             .from("orders")
             .select(
-              "number, status, customer_name, email, ship_line1, ship_line2, ship_city, ship_state, ship_pincode, subtotal, discount, coupon_code, shipping_fee, total, order_lines(design_name, version_label, colour_name, size, quantity, unit_price)",
+              "number, status, customer_name, email, ship_line1, ship_line2, ship_city, ship_state, ship_pincode, ship2_name, ship2_line1, ship2_line2, ship2_city, ship2_state, ship2_pincode, subtotal, discount, coupon_code, shipping_fee, total, order_lines(design_name, version_label, colour_name, size, quantity, unit_price)",
             )
             .eq("number", number)
             .eq("access_key", key)
@@ -141,6 +141,24 @@ async function OrderDetails({
           <br />
           {order.ship_city}, {order.ship_state} {order.ship_pincode}
         </p>
+        {order.ship2_name && (
+          <>
+            <p className="mt-4 font-mono text-xs font-bold uppercase">Parcel 2 goes to</p>
+            <p className="mt-1">
+              {order.ship2_name}
+              <br />
+              {order.ship2_line1}
+              {order.ship2_line2 && (
+                <>
+                  <br />
+                  {order.ship2_line2}
+                </>
+              )}
+              <br />
+              {order.ship2_city}, {order.ship2_state} {order.ship2_pincode}
+            </p>
+          </>
+        )}
       </div>
     </div>
   );
