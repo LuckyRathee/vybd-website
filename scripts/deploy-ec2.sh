@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the store on this machine and ships it to the EC2 server.
 #   scripts/deploy-ec2.sh            build, upload, switch, restart
-#   scripts/deploy-ec2.sh --env      also upload .env.local as the server's settings
+#   scripts/deploy-ec2.sh --env      also upload .env.local as the server's settings (Razorpay keys on the server are kept)
 # Needs: the SSH key at $VYBD_KEY (default ~/.ssh/vybd.pem). Stop `npm run dev` first.
 set -euo pipefail
 
@@ -33,7 +33,10 @@ ls "$OUT/node_modules/@img" | grep -q sharp-linux-arm64 || { echo "sharp for lin
 if [ "${1:-}" = "--env" ]; then
   echo "› Uploading settings"
   "${SSH[@]}" 'sudo install -d -m 750 -o root -g vybd /etc/vybd'
-  "${SSH[@]}" 'cat > /tmp/vybd.env && sudo install -m 640 -o root -g vybd /tmp/vybd.env /etc/vybd/vybd.env && rm -f /tmp/vybd.env' < .env.local
+  # The server's Razorpay keys (live) are kept: they are set with scripts/set-razorpay-keys.sh,
+  # never from this machine's test settings.
+  "${SSH[@]}" 'umask 077; grep -v "^RAZORPAY_" > /tmp/vybd.env; sudo grep "^RAZORPAY_" /etc/vybd/vybd.env >> /tmp/vybd.env 2>/dev/null || true; sudo install -m 640 -o root -g vybd /tmp/vybd.env /etc/vybd/vybd.env && rm -f /tmp/vybd.env' < .env.local
+  echo "  (kept the server's Razorpay keys)"
 fi
 
 echo "› Uploading release $RELEASE"
