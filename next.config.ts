@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname : null;
 
 const nextConfig: NextConfig = {
+  // Self-contained server bundle for the EC2 host (scripts/deploy-ec2.sh). Vercel builds without it.
+  output: process.env.BUILD_STANDALONE === "1" ? "standalone" : undefined,
   agentRules: false,
   cacheComponents: true,
   partialPrefetching: true,

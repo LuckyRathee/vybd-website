@@ -1,0 +1,19 @@
+[Unit]
+Description=VYBD store (Next.js)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=vybd
+Group=vybd
+WorkingDirectory=/srv/vybd/current
+EnvironmentFile=/etc/vybd/vybd.env
+Environment=NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+# Keeps memory in check on the small instance.
+Environment=NODE_OPTIONS=--max-old-space-size=1024
+
+[Install]
+WantedBy=multi-user.target
