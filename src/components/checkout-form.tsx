@@ -223,7 +223,7 @@ export function CheckoutForm({ shipping, paymentsReady }: { shipping: ShippingRu
           {account === null && (
             <p className="rounded-xl border-[2.5px] border-dashed border-ink/40 px-3 py-2 text-sm">
               Bought from us before?{" "}
-              <Link href="/account?next=/checkout" className="font-bold underline underline-offset-2">
+              <Link href="/sign-in?next=/checkout" className="font-bold underline underline-offset-2">
                 Sign in
               </Link>{" "}
               to fill this in. Or just carry on as a guest.

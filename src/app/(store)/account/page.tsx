@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { signOutCustomer } from "@/app/(store)/account/actions";
 import { ContentPage, Section } from "@/components/content-page";
-import { SignInForm } from "@/components/sign-in-form";
+import { SignOutButton } from "@/components/sign-out-button";
 import { ButtonLink } from "@/components/ui";
-import { currentCustomer } from "@/lib/customer";
+import { currentCustomer, getProfile } from "@/lib/customer";
 import { formatPrice } from "@/lib/format";
 import { db } from "@/lib/supabase/admin";
 
@@ -46,18 +46,10 @@ async function AccountBody({ searchParams }: { searchParams: PageProps<"/account
   const { next } = await searchParams;
   const customer = await currentCustomer();
 
-  if (!customer) {
-    return (
-      <div className="max-w-md space-y-6">
-        <p className="text-[1.0625rem] leading-snug font-medium">
-          Sign in to see your orders and check out faster. Guest checkout still works without an account.
-        </p>
-        <div className="rounded-2xl border-[3px] border-ink bg-white p-5 shadow-hard">
-          <SignInForm next={typeof next === "string" ? next : undefined} />
-        </div>
-      </div>
-    );
-  }
+  if (!customer) redirect(`/sign-in?next=${encodeURIComponent(typeof next === "string" ? next : "/account")}`);
+
+  const profile = await getProfile(customer.id);
+  if (!profile) redirect("/account/details?next=/account");
 
   // Orders placed with this email, signed in or as a guest. Unpaid leftovers are hidden.
   const { data: orders } = await db()
@@ -74,12 +66,24 @@ async function AccountBody({ searchParams }: { searchParams: PageProps<"/account
         <p className="text-sm">
           Signed in as <span className="font-bold">{customer.email}</span>
         </p>
-        <form action={signOutCustomer}>
-          <button type="submit" className="font-mono text-xs font-bold uppercase underline underline-offset-2">
-            Sign out
-          </button>
-        </form>
+        <SignOutButton />
       </div>
+
+      <Section title="Your details">
+        <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border-[3px] border-ink bg-white p-4 shadow-hard-sm">
+          <p className="text-sm leading-relaxed">
+            <span className="font-bold">{profile.name}</span> · +91 {profile.phone}
+            <br />
+            {profile.line1}
+            {profile.line2 && `, ${profile.line2}`}
+            <br />
+            {profile.city}, {profile.state} {profile.pincode}
+          </p>
+          <Link href="/account/details" className="font-mono text-xs font-bold uppercase underline underline-offset-2">
+            Edit
+          </Link>
+        </div>
+      </Section>
 
       <Section title="Your orders">
         {(orders ?? []).length === 0 ? (

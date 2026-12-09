@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { loadAccountBag, saveAccountBag } from "@/app/(store)/bag-actions";
 import { bagTotals, clampQty, lineKey, parseBag, priceLines, STORAGE_KEY, type BagLine, type PricedLine } from "@/lib/bag";
 import type { Design, Size, VersionKey } from "@/lib/types";
 
@@ -16,7 +17,15 @@ function readRaw(): string | null {
   }
 }
 
-function writeRaw(lines: BagLine[]) {
+/* Signed-in shoppers: the bag is also saved to their account (see syncAccountBag). */
+const OWNER_KEY = "vybd.bag.owner";
+let accountId: string | null = null;
+let saveTimer: number | undefined;
+let syncing: Promise<void> | null = null;
+let knownDesigns: Design[] = [];
+let refreshing: Promise<void> | null = null;
+
+function storeLocal(lines: BagLine[]) {
   const raw = JSON.stringify(lines);
   try {
     window.localStorage.setItem(STORAGE_KEY, raw);
@@ -25,6 +34,87 @@ function writeRaw(lines: BagLine[]) {
   }
   cachedRaw = raw;
   listeners.forEach((l) => l());
+}
+
+function writeRaw(lines: BagLine[]) {
+  storeLocal(lines);
+  if (accountId) {
+    const id = accountId;
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(() => void saveAccountBag(id, lines).catch(() => {}), 400);
+  }
+}
+
+function getOwner() {
+  try {
+    return window.localStorage.getItem(OWNER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setOwner(id: string | null) {
+  try {
+    if (id) window.localStorage.setItem(OWNER_KEY, id);
+    else window.localStorage.removeItem(OWNER_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * Called right after signing in: loads the account's bag into this device
+ * (adding anything picked as a guest) before moving on, since the next page
+ * may load without a full reload.
+ */
+export function refreshAccountBag(): Promise<void> {
+  refreshing ??= syncAccountBag(knownDesigns).catch(() => {});
+  syncing = refreshing;
+  return refreshing;
+}
+
+/** Called on sign-out: the bag stays on the account, not on this device. */
+export function forgetAccountBag() {
+  window.clearTimeout(saveTimer);
+  accountId = null;
+  setOwner(null);
+  storeLocal([]);
+}
+
+/** Same item in both bags: keep the larger quantity instead of adding them up. */
+function mergeBags(a: BagLine[], b: BagLine[]): BagLine[] {
+  const out = new Map(a.map((l) => [lineKey(l), l]));
+  for (const l of b) {
+    const prev = out.get(lineKey(l));
+    out.set(lineKey(l), prev ? { ...prev, qty: clampQty(Math.max(prev.qty, l.qty)) } : l);
+  }
+  return [...out.values()];
+}
+
+/**
+ * On page load: a signed-in shopper's device bag follows their account.
+ * - Same shopper as last time: the account bag wins (it may have changed on another device).
+ * - Guest bag on this device: it is added to the account bag, so nothing picked as a guest is lost.
+ * - Signed out since: the device bag is cleared, so the next person doesn't see it.
+ */
+async function syncAccountBag(designs: Design[]) {
+  const account = await loadAccountBag();
+  const owner = getOwner();
+  if (!account) {
+    if (owner) forgetAccountBag();
+    return;
+  }
+  const saved = parseBag(JSON.stringify(account.lines), designs);
+  accountId = account.userId;
+  if (owner === account.userId) {
+    storeLocal(saved);
+  } else {
+    const local = owner ? [] : parseBag(readRaw(), designs);
+    const merged = mergeBags(saved, local);
+    setOwner(account.userId);
+    storeLocal(merged);
+    if (local.length > 0) await saveAccountBag(account.userId, merged);
+  }
 }
 
 function subscribe(listener: () => void) {
@@ -79,6 +169,16 @@ export function BagProvider({ designs, children }: { designs: Design[]; children
   const lines = useMemo(() => priceLines(stored, designs), [stored, designs]);
   const { count, subtotal, pairs, pairDiscount, total } = bagTotals(lines);
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    knownDesigns = designs;
+    // Once per page load, even when React runs effects twice in development.
+    syncing ??= syncAccountBag(designs).catch(() => {
+      /* offline or not configured: the device bag still works */
+    });
+    // Once per page load; sign-in and sign-out sync it themselves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const addMany = useCallback<BagContextValue["addMany"]>(
     (items) => {

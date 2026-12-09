@@ -71,6 +71,8 @@ The single place where the state of every decision is recorded. Update this file
 
 | Date | Change |
 |---|---|
+| 2026-12-09 | Account details and saved bag: Create account asks for name and mobile, then `/account/details` asks for the delivery address before anything else. Checkout fills from these. The bag is saved to the account (`customer_bags`), follows the shopper to any device, takes in anything picked as a guest at sign-in, and leaves the device at sign-out. Migration `20261209000000_customer_accounts.sql`. |
+| 2026-12-09 | Sign-in page at `/sign-in`: email + password (sign up, forgot password) and email code. Google sign-in left out by the owner. Needs `{{ .Token }}` in the Reset Password template. |
 | 2026-12-09 | Optional shopper accounts built (D23): sign in at `/account` with an emailed code, see every order placed with that email (guest ones too), checkout fills in from the last order. Supabase email templates must include `{{ .Token }}`. |
 | 2026-12-08 | Razorpay checkout built (test mode): server-priced orders with stock reserved in one step, branded payment sheet, signature and webhook verification, 20-minute expiry, private confirmation link, admin order page (pack, ship, cancel, refund). Needs migration `20261208000000_checkout.sql`. Shipping is free while the admin fee is empty. Order emails and coupons still to come. |
 | 2026-12-08 | Optional customer accounts decided (D23, replaces P2), to be built right after the Razorpay checkout. |
