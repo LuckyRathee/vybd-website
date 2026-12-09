@@ -50,6 +50,16 @@ export async function SiteHeader() {
             <Suspense fallback={<MobileMenuPlaceholder />}>
               <MobileMenu items={nav} />
             </Suspense>
+            <Link
+              href="/account"
+              aria-label="Account"
+              className="flex size-11 items-center justify-center rounded-[10px] border-[3px] border-ink bg-white shadow-hard-sm transition-transform hover:-rotate-3 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+            >
+              <svg aria-hidden viewBox="0 0 24 24" className="size-[1.375rem]" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21c1.2-4 4.3-6 8-6s6.8 2 8 6" strokeLinecap="round" />
+              </svg>
+            </Link>
             <BagButton />
           </div>
         </div>

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { checkoutPrefill } from "@/app/(store)/account/actions";
 import { confirmPayment, startPayment, type StartResult } from "@/app/(store)/checkout/actions";
 import { BagSummary, EmptyBag } from "@/components/bag-lines";
 import { useBag } from "@/components/bag-provider";
@@ -74,6 +75,23 @@ export function CheckoutForm({ shipping, paymentsReady }: { shipping: ShippingRu
   const [stage, setStage] = useState<Stage>(null);
   const [message, setMessage] = useState<{ tone: "info" | "error"; text: string } | null>(null);
   const opened = useRef<Opened | null>(null);
+  const [account, setAccount] = useState<string | null | undefined>(undefined);
+  const touched = useRef(false);
+
+  // Signed-in shoppers get their email and last delivery details filled in.
+  useEffect(() => {
+    let live = true;
+    checkoutPrefill()
+      .then((p) => {
+        if (!live) return;
+        setAccount(p?.email ?? null);
+        if (p && !touched.current) setDetails((d) => ({ ...d, ...(p.details ?? {}), email: p.email }));
+      })
+      .catch(() => live && setAccount(null));
+    return () => {
+      live = false;
+    };
+  }, []);
 
   if (lines.length === 0) {
     // The bag empties the moment a payment is confirmed; keep the overlay up until the order page opens.
@@ -89,6 +107,7 @@ export function CheckoutForm({ shipping, paymentsReady }: { shipping: ShippingRu
   const toPay = total === null ? null : total + (shippingFee ?? 0);
 
   const set = (k: keyof CheckoutDetails) => (e: { target: { value: string } }) => {
+    touched.current = true;
     const next = { ...details, [k]: e.target.value };
     setDetails(next);
     if (checked) setErrors(validateCheckout(next));
@@ -201,6 +220,20 @@ export function CheckoutForm({ shipping, paymentsReady }: { shipping: ShippingRu
       <div className="space-y-8">
         <fieldset className="space-y-4">
           <legend className="font-mono text-xs font-bold uppercase">01 · Contact</legend>
+          {account === null && (
+            <p className="rounded-xl border-[2.5px] border-dashed border-ink/40 px-3 py-2 text-sm">
+              Bought from us before?{" "}
+              <Link href="/account?next=/checkout" className="font-bold underline underline-offset-2">
+                Sign in
+              </Link>{" "}
+              to fill this in. Or just carry on as a guest.
+            </p>
+          )}
+          {account && (
+            <p className="font-mono text-[0.6875rem] text-muted uppercase">
+              Signed in as <span className="font-bold text-ink">{account}</span>
+            </p>
+          )}
           <Field label="Full name" error={errors.name}>
             <input autoComplete="name" value={details.name} onChange={set("name")} {...a(errors.name)} />
           </Field>

@@ -22,7 +22,7 @@ The admin lives at `/admin`. Signing in needs two things: a Supabase Auth accoun
 
 Staff accounts are added the same way with `'staff'` as the role. To remove access, set `active` to false in `admin_users`.
 
-**Turn off public sign-ups.** Supabase → **Authentication → Sign In / Providers** → switch off **Allow new users to sign up**. Staff accounts are only ever created from the dashboard.
+**Public sign-ups stay on** for optional shopper accounts (docs/12, D23). That is safe for the admin: a login without an active `admin_users` row is refused, and shoppers sign in with an email code, never a password. Staff accounts are still created from the dashboard.
 
 ## What is built (first release)
 

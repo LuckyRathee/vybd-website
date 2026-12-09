@@ -71,6 +71,7 @@ The single place where the state of every decision is recorded. Update this file
 
 | Date | Change |
 |---|---|
+| 2026-12-09 | Optional shopper accounts built (D23): sign in at `/account` with an emailed code, see every order placed with that email (guest ones too), checkout fills in from the last order. Supabase email templates must include `{{ .Token }}`. |
 | 2026-12-08 | Razorpay checkout built (test mode): server-priced orders with stock reserved in one step, branded payment sheet, signature and webhook verification, 20-minute expiry, private confirmation link, admin order page (pack, ship, cancel, refund). Needs migration `20261208000000_checkout.sql`. Shipping is free while the admin fee is empty. Order emails and coupons still to come. |
 | 2026-12-08 | Optional customer accounts decided (D23, replaces P2), to be built right after the Razorpay checkout. |
 | 2026-12-04 | Per-product themes added (D22): colours read from product photos, themed product pages that change with the version, a hero that mixes every design and follows the rack, and colour controls on admin photos. Needs migration `20261204000000_image_palettes.sql`. |

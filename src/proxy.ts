@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Keeps the staff session fresh on admin pages by refreshing the auth
+ * Keeps the staff and shopper sessions fresh on admin and account pages by refreshing the auth
  * cookies before the page renders. This is not the access check: every admin
  * page and every admin action checks the user's role itself (requireAdmin).
  */
@@ -32,5 +32,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin/:path*", "/account/:path*", "/account"],
 };
