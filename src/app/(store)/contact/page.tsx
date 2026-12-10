@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ContentPage, Section } from "@/components/content-page";
 import { Pending } from "@/components/pending";
+import { getSiteSettings, type SupportContact } from "@/lib/catalogue";
 
 export const metadata: Metadata = {
   title: "Contact and support",
@@ -27,7 +28,32 @@ const faqs: { q: string; a: React.ReactNode }[] = [
   { q: "Is the connector included?", a: <Pending q="Q10" inline>to be confirmed</Pending> },
 ];
 
-export default function ContactPage() {
+/** Builds the three "Reach us" cards from the contact details saved in Admin → Settings. */
+function contactCards(support: SupportContact) {
+  const wa = support.whatsapp?.replace(/\D/g, "").slice(-10);
+  return [
+    {
+      label: "Email",
+      value: support.email ? (
+        <a href={`mailto:${support.email}`} className="font-bold break-all underline underline-offset-2">
+          {support.email}
+        </a>
+      ) : null,
+    },
+    {
+      label: "WhatsApp",
+      value: wa ? (
+        <a href={`https://wa.me/91${wa}`} target="_blank" rel="noopener noreferrer" className="font-bold underline underline-offset-2">
+          +91 {wa.slice(0, 5)} {wa.slice(5)}
+        </a>
+      ) : null,
+    },
+    { label: "Hours", value: support.hours ? <span className="font-bold">{support.hours}</span> : null },
+  ];
+}
+
+export default async function ContactPage() {
+  const { support } = await getSiteSettings();
   return (
     <ContentPage
       eyebrow="Help · Support"
@@ -40,11 +66,15 @@ export default function ContactPage() {
     >
       <Section n="01" title="Reach us">
         <ul className="grid gap-3 sm:grid-cols-3">
-          {["Email", "WhatsApp", "Hours"].map((label) => (
+          {contactCards(support).map(({ label, value }) => (
             <li key={label} className="rounded-2xl border-[3px] border-ink bg-white p-4 shadow-hard-sm">
               <p className="font-mono text-[0.6875rem] font-bold text-muted uppercase">{label}</p>
               <p className="mt-1">
-                <Pending q="Q19" inline>to be added</Pending>
+                {value ?? (
+                  <Pending q="Q19" inline>
+                    to be added
+                  </Pending>
+                )}
               </p>
             </li>
           ))}

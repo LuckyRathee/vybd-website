@@ -133,22 +133,32 @@ export async function getDesign(slug: string): Promise<Design | null> {
 /** Re-exported for server components; browser code imports from design-helpers directly. */
 export { isSoldOut } from "@/lib/design-helpers";
 
-export type PublicSettings = { announcement: string; shipping: ShippingRule };
+export type SupportContact = { email: string | null; whatsapp: string | null; hours: string | null };
+export type PublicSettings = { announcement: string; shipping: ShippingRule; support: SupportContact };
 
 /** Public store settings (announcement strip, shipping charge). Same cache tag as the catalogue. */
 export async function getSiteSettings(): Promise<PublicSettings> {
   "use cache";
   cacheLife("hours");
   cacheTag(CATALOGUE_TAG);
-  const fallback = { announcement: "Drop 01 is live", shipping: { fee: null, freeFrom: null } };
+  const fallback = {
+    announcement: "Drop 01 is live",
+    shipping: { fee: null, freeFrom: null },
+    support: { email: null, whatsapp: null, hours: null },
+  };
   if (!hasDatabase()) return fallback;
   const { data } = await db()
     .from("site_settings")
-    .select("announcement, shipping_fee, free_shipping_threshold")
+    .select("announcement, shipping_fee, free_shipping_threshold, support_email, support_whatsapp, support_hours")
     .eq("id", true)
     .maybeSingle();
   return {
     announcement: data?.announcement || fallback.announcement,
     shipping: { fee: data?.shipping_fee ?? null, freeFrom: data?.free_shipping_threshold ?? null },
+    support: {
+      email: data?.support_email || null,
+      whatsapp: data?.support_whatsapp || null,
+      hours: data?.support_hours || null,
+    },
   };
 }

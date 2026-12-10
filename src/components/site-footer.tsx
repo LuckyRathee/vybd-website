@@ -34,6 +34,7 @@ export function SiteFooter() {
           <ul className="mt-3 space-y-2 font-bold">
             <li><Link href="/policies/shipping" className="hover:text-red">Shipping</Link></li>
             <li><Link href="/policies/returns" className="hover:text-red">Returns</Link></li>
+            <li><Link href="/policies/exchanges" className="hover:text-red">Exchanges</Link></li>
             <li><Link href="/policies/refunds" className="hover:text-red">Refunds</Link></li>
             <li><Link href="/policies/terms" className="hover:text-red">Terms</Link></li>
             <li><Link href="/policies/privacy" className="hover:text-red">Privacy</Link></li>

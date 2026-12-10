@@ -3,6 +3,7 @@ import { AboutEditor, NewPostForm } from "@/components/admin/content-editor";
 import { Notice, PageHeader, Panel } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin/auth";
 import { postDate } from "@/lib/content";
+import { POLICIES } from "@/lib/policies";
 import { db } from "@/lib/supabase/admin";
 
 /** Admin pages wait for a per-request access check; they are not expected to render instantly. */
@@ -17,18 +18,38 @@ const ABOUT_DEFAULT = {
 
 export default async function AdminContentPage() {
   await requireAdmin();
-  const [about, posts] = await Promise.all([
+  const [about, posts, policies] = await Promise.all([
     db().from("site_pages").select("title, intro, body, meta_description").eq("slug", "about").maybeSingle(),
     db().from("posts").select("id, title, slug, status, published_at, updated_at").order("updated_at", { ascending: false }),
+    db().from("site_pages").select("slug, body").in("slug", POLICIES.map((p) => p.slug)),
   ]);
   const missing = !!posts.error;
 
   return (
     <div className="space-y-6">
-      <PageHeader title={<>Con<em>tent</em></>} sub="About page and blog, written here and shown on the shop" />
+      <PageHeader title={<>Con<em>tent</em></>} sub="About page, policies and blog, written here and shown on the shop" />
       {missing && <Notice tone="error">Run the content migration in Supabase first (20261213000100_content.sql).</Notice>}
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-        <AboutEditor page={about.data ?? ABOUT_DEFAULT} />
+        <div className="space-y-6">
+          <AboutEditor page={about.data ?? ABOUT_DEFAULT} />
+          <Panel title="Policies">
+            <ul className="divide-y-2 divide-ink/10">
+              {POLICIES.map((p) => {
+                const saved = policies.data?.find((r) => r.slug === p.slug && r.body.trim());
+                return (
+                  <li key={p.slug} className="flex items-center justify-between gap-3 py-3">
+                    <Link href={`/admin/content/pages/${p.slug}`} className="font-bold hover:text-red">
+                      {p.title}
+                    </Link>
+                    <span className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${saved ? "bg-green-200" : "bg-yellow-200"}`}>
+                      {saved ? "Written" : "Placeholder"}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </Panel>
+        </div>
         <Panel title={`Blog posts (${posts.data?.length ?? 0})`}>
           <NewPostForm />
           <ul className="mt-4 divide-y-2 divide-ink/10">

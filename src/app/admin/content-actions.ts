@@ -6,6 +6,7 @@ import sharp from "sharp";
 import type { ActionState } from "@/app/admin/actions";
 import { requireAdmin } from "@/lib/admin/auth";
 import { CONTENT_TAG } from "@/lib/content";
+import { EDITABLE_PAGES } from "@/lib/policies";
 import { db } from "@/lib/supabase/admin";
 
 const BUCKET = "product-images";
@@ -36,7 +37,7 @@ const missingTables = (msg: string) =>
 
 export async function saveSitePage(slug: string, _prev: ActionState, form: FormData): Promise<ActionState> {
   const staff = await requireAdmin();
-  if (slug !== "about") return { error: "Unknown page." };
+  if (!(EDITABLE_PAGES as readonly string[]).includes(slug)) return { error: "Unknown page." };
   const title = text(form, "title", 80);
   const intro = text(form, "intro", 300);
   const body = String(form.get("body") ?? "").slice(0, 40000);

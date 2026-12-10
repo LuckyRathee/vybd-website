@@ -71,6 +71,7 @@ The single place where the state of every decision is recorded. Update this file
 
 | Date | Change |
 |---|---|
+| 2026-12-10 | Policies (shipping, returns, exchanges, refunds, terms) are written in Admin → Content; a page shows its placeholder until text is saved. New Exchanges page. Contact page now shows the support email, WhatsApp and hours from Settings. |
 | 2026-12-10 | Content and SEO: Admin → Content edits the About page and blog posts (Markdown, drafts, publish, cover photo, Google description). Blog at `/blog` with article structured data and share previews. Added `/sitemap.xml`, `/robots.txt` and `/llms.txt`. Migration `20261213000100_content.sql`. |
 | 2026-12-10 | Offer price: optional original price per design, shown crossed out with % off; customers are charged the selling price. Migration `20261213000000_compare_at_price.sql`. |
 | 2026-12-10 | Live payments switched on with Razorpay live keys (set on the server with `scripts/set-razorpay-keys.sh`); ₹1 live test order paid and webhook received. |

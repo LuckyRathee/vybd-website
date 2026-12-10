@@ -36,11 +36,38 @@ export function MarkdownHelp() {
 export type AboutDraft = { title: string; intro: string; body: string; meta_description: string };
 
 export function AboutEditor({ page }: { page: AboutDraft }) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(saveSitePage.bind(null, "about"), {});
+  return (
+    <SitePageEditor
+      slug="about"
+      heading="About page"
+      viewHref="/about"
+      page={page}
+      bodyLabel="The story"
+      bodyPlaceholder="Who VYBD is, why it started, how the hoodies are made…"
+    />
+  );
+}
+
+export function SitePageEditor({
+  slug,
+  heading,
+  viewHref,
+  page,
+  bodyLabel = "Page text",
+  bodyPlaceholder,
+}: {
+  slug: string;
+  heading: string;
+  viewHref: string;
+  page: AboutDraft;
+  bodyLabel?: string;
+  bodyPlaceholder?: string;
+}) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(saveSitePage.bind(null, slug), {});
   const [meta, setMeta] = useState(page.meta_description);
   const fe = state.fieldErrors ?? {};
   return (
-    <Panel title="About page">
+    <Panel title={heading}>
       <form action={action} className="space-y-4">
         <Field label="Title" error={fe.title}>
           <input name="title" defaultValue={page.title} maxLength={80} className={inputClass} />
@@ -49,8 +76,8 @@ export function AboutEditor({ page }: { page: AboutDraft }) {
           <input name="intro" defaultValue={page.intro} maxLength={300} className={inputClass} />
         </Field>
         <label className="block">
-          <span className="text-sm font-bold">The story</span>
-          <textarea name="body" defaultValue={page.body} rows={14} className={areaClass} placeholder="Who VYBD is, why it started, how the hoodies are made…" />
+          <span className="text-sm font-bold">{bodyLabel}</span>
+          <textarea name="body" defaultValue={page.body} rows={18} className={areaClass} placeholder={bodyPlaceholder} />
         </label>
         <MarkdownHelp />
         <label className="block">
@@ -62,8 +89,8 @@ export function AboutEditor({ page }: { page: AboutDraft }) {
         {state.error && <Notice tone="error">{state.error}</Notice>}
         {state.ok && <Notice>{state.ok}</Notice>}
         <div className="flex items-center gap-4">
-          <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save About page"}</Button>
-          <Link href="/about" target="_blank" className="font-mono text-xs font-bold uppercase underline underline-offset-2">
+          <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
+          <Link href={viewHref} target="_blank" className="font-mono text-xs font-bold uppercase underline underline-offset-2">
             View page ↗
           </Link>
         </div>

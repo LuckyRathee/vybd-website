@@ -1,4 +1,8 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Markdown } from "@/components/markdown";
+import { getSitePage } from "@/lib/content";
+import { policyBySlug, type PolicySlug } from "@/lib/policies";
 import { ContentPage, Section } from "@/components/content-page";
 import { Pending } from "@/components/pending";
 
@@ -32,4 +36,52 @@ export function PolicyPage({
       ))}
     </ContentPage>
   );
+}
+
+/**
+ * A policy page whose text is written in Admin → Content. Until something is saved
+ * there, the placeholder version (`fallback`) is shown.
+ */
+export async function EditablePolicy({ slug, fallback }: { slug: PolicySlug; fallback: ReactNode }) {
+  const policy = policyBySlug(slug)!;
+  const page = await getSitePage(slug);
+  if (!page?.body.trim()) return fallback;
+  const title = page.title || policy.title;
+  const [first, ...rest] = title.split(" ");
+  const updated = new Date(page.updated_at).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  });
+  return (
+    <ContentPage
+      eyebrow={`Policy · ${policy.name}`}
+      title={
+        rest.length ? (
+          <>
+            {first} <em>{rest.join(" ")}</em>
+          </>
+        ) : (
+          title
+        )
+      }
+      intro={page.intro || undefined}
+    >
+      <div>
+        <Markdown>{page.body}</Markdown>
+        <p className="mt-10 font-mono text-xs text-muted uppercase">Last updated {updated}</p>
+      </div>
+    </ContentPage>
+  );
+}
+
+export async function policyMetadata(slug: PolicySlug): Promise<Metadata> {
+  const policy = policyBySlug(slug)!;
+  const page = await getSitePage(slug);
+  return {
+    title: page?.title || policy.title,
+    description: page?.meta_description || page?.intro || policy.intro,
+    alternates: { canonical: `/policies/${slug}` },
+  };
 }
