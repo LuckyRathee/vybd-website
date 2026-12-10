@@ -16,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/size-guide", priority: 0.6, changeFrequency: "monthly" },
     { path: "/contact", priority: 0.5, changeFrequency: "monthly" },
     { path: "/track", priority: 0.4, changeFrequency: "monthly" },
-    ...["shipping", "returns", "exchanges", "refunds", "terms", "privacy"].map((p) => ({
+    ...["shipping", "returns", "exchanges", "refunds", "terms"].map((p) => ({
       path: `/policies/${p}`,
       priority: 0.3,
       changeFrequency: "monthly" as const,

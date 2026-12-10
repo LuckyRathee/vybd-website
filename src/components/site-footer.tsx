@@ -37,7 +37,6 @@ export function SiteFooter() {
             <li><Link href="/policies/exchanges" className="hover:text-red">Exchanges</Link></li>
             <li><Link href="/policies/refunds" className="hover:text-red">Refunds</Link></li>
             <li><Link href="/policies/terms" className="hover:text-red">Terms</Link></li>
-            <li><Link href="/policies/privacy" className="hover:text-red">Privacy</Link></li>
           </ul>
           <p className="mt-5 text-xs font-bold text-paper/70">UPI · Cards · Netbanking · Wallets via Razorpay</p>
         </div>
