@@ -107,7 +107,13 @@ export async function setPostStatus(id: string, status: "draft" | "published"): 
   await requireAdmin();
   const { data: post } = await db().from("posts").select("title, body, published_at").eq("id", id).maybeSingle();
   if (!post) return { error: "Post not found." };
-  if (status === "published" && post.body.trim().length < 50) return { error: "Write the post before publishing it." };
+  const MIN_BODY = 50;
+  const length = post.body.trim().length;
+  if (status === "published" && length < MIN_BODY) {
+    return {
+      error: `The saved article has ${length} characters; publishing needs at least ${MIN_BODY}. Write more in the Article box, click Save post, then Publish.`,
+    };
+  }
   const { error } = await db()
     .from("posts")
     .update({ status, published_at: status === "published" ? (post.published_at ?? new Date().toISOString()) : post.published_at })
