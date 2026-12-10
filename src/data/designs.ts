@@ -12,11 +12,12 @@ const NAVY: GarmentColour = { name: "Navy", hex: "#1d2a48" };
 const PINK: GarmentColour = { name: "Pink", hex: "#e7b6c9" };
 const CREAM: GarmentColour = { name: "Cream", hex: "#efe2c4" };
 
-function design(d: Omit<Design, "colour" | "nameIsPlaceholder" | "images" | "stock" | "price" | "printMethod" | "sizes"> & Partial<Design>): Design {
+function design(d: Omit<Design, "colour" | "nameIsPlaceholder" | "images" | "stock" | "price" | "printMethod" | "sizes" | "compareAtPrice"> & Partial<Design>): Design {
   return {
     nameIsPlaceholder: false,
     printMethod: null,
     price: null,
+    compareAtPrice: null,
     stock: null,
     sizes: ["S", "M", "L", "XL", "XXL"],
     images: [],

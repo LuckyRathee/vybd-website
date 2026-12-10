@@ -25,6 +25,7 @@ export type EditorDesign = {
   version_b_label: string;
   has_versions: boolean;
   price: number | null;
+  compare_at_price?: number | null;
   status: "draft" | "live" | "archived";
   sort_order: number;
   sizes?: string[] | null;
@@ -114,6 +115,16 @@ export function DesignDetails({ design }: { design: EditorDesign }) {
               defaultValue={design.price === null ? "" : String(design.price / 100)}
               className={`${inputClass} font-mono`}
               aria-invalid={!!fe.price || undefined}
+            />
+          </Field>
+          <Field label="Original price (₹)" hint="Optional · shown crossed out" error={fe.compare_at_price}>
+            <input
+              name="compare_at_price"
+              inputMode="decimal"
+              placeholder="e.g. 2999"
+              defaultValue={design.compare_at_price ? String(design.compare_at_price / 100) : ""}
+              className={`${inputClass} font-mono`}
+              aria-invalid={!!fe.compare_at_price || undefined}
             />
           </Field>
           <Field label="Order on shop" hint="Lower comes first" error={fe.sort_order}>

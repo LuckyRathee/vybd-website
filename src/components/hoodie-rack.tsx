@@ -1,12 +1,12 @@
 "use client";
 
+import { Price, priceText } from "@/components/price";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HoodieArt } from "@/components/hoodie-art";
 import { findPhoto } from "@/components/product-visual";
-import { formatPrice } from "@/lib/format";
 import type { RackItem } from "@/lib/rack";
 
 // Soft, unhurried springs: the hoodie glides forward and settles without bouncing.
@@ -127,7 +127,7 @@ export function HoodieRack({
                 className="inline-flex max-w-full items-center gap-2 rounded-full border-[3px] border-ink bg-white text-ink py-1.5 pr-2 pl-4 shadow-hard-sm md:gap-3"
               >
                 <span className="truncate font-display text-lg leading-none uppercase md:text-xl">{current.label}</span>
-                <span className="shrink-0 font-mono text-sm font-bold">{formatPrice(current.design.price)}</span>
+                <Price design={current.design} className="shrink-0 font-mono text-sm font-bold" />
                 <span className="shrink-0 rounded-full bg-red px-3 py-1 text-xs font-bold whitespace-nowrap text-white uppercase">
                   View →
                 </span>
@@ -223,7 +223,7 @@ export function HoodieRack({
                     >
                       <Link
                         href={href}
-                        aria-label={`${item.label}, ${formatPrice(item.design.price)}`}
+                        aria-label={`${item.label}, ${priceText(item.design)}`}
                         onFocus={() => setActive(i)}
                         onBlur={() => setActive((a) => (a === i ? null : a))}
                         onPointerDown={(e) => (pointerType.current = e.pointerType)}

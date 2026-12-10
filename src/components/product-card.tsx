@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Price } from "@/components/price";
 import { findPhoto, ProductVisual } from "@/components/product-visual";
 import { Stage } from "@/components/stage";
 import { stageTone } from "@/lib/design-helpers";
@@ -52,7 +53,7 @@ export function ProductCard({ design, tilt = 0 }: { design: Design; tilt?: numbe
           </p>
         </div>
         <p className="font-mono text-sm font-bold whitespace-nowrap">
-          {formatPrice(design.price)}
+          <Price design={design} className="justify-end" />
           {pairPrice(design) !== null && (
             <span className="block text-[0.625rem] font-bold text-red">pair {formatPrice(pairPrice(design))}</span>
           )}

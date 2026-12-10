@@ -26,6 +26,7 @@ export function SiteFooter() {
             <li><Link href="/track" className="hover:text-red">Track my order</Link></li>
             <li><Link href="/contact" className="hover:text-red">Contact and support</Link></li>
             <li><Link href="/about" className="hover:text-red">About VYBD</Link></li>
+            <li><Link href="/blog" className="hover:text-red">Blog</Link></li>
           </ul>
         </div>
         <div>

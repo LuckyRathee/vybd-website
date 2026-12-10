@@ -23,6 +23,7 @@ type DesignRow = {
   garment_type: GarmentType | null;
   print_method: PrintMethod | null;
   sizes?: string[] | null;
+  compare_at_price?: number | null;
   version_a_label: string;
   version_b_label: string;
   has_versions: boolean;
@@ -79,6 +80,7 @@ export function toDesign(row: DesignRow): Design {
       { key: "b", label: row.version_b_label, artworkHex: art.b },
     ],
     price: row.price,
+    compareAtPrice: row.compare_at_price ?? null,
     sizes,
     status: row.status,
     sortOrder: row.sort_order,
@@ -99,7 +101,7 @@ export function toDesign(row: DesignRow): Design {
 }
 
 export const DESIGN_SELECT =
-  "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, has_versions, price, sizes, status, sort_order, design_colours(id, name, hex, sort_order), variants(colour_id, version, size, stock, reserved), design_images(id, slot, version, colour_id, url, alt, sort_order, palette)";
+  "id, slug, name, description, garment_type, print_method, version_a_label, version_b_label, has_versions, price, compare_at_price, sizes, status, sort_order, design_colours(id, name, hex, sort_order), variants(colour_id, version, size, stock, reserved), design_images(id, slot, version, colour_id, url, alt, sort_order, palette)";
 
 async function liveDesigns(): Promise<Design[]> {
   "use cache";

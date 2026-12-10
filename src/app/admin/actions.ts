@@ -72,6 +72,7 @@ export async function updateDesign(id: string, _prev: ActionState, form: FormDat
   const labelA = String(form.get("version_a_label") ?? "").trim();
   const labelB = String(form.get("version_b_label") ?? "").trim();
   const price = parseRupees(String(form.get("price") ?? ""));
+  const compareAt = parseRupees(String(form.get("compare_at_price") ?? ""));
   const sortOrder = Number(form.get("sort_order") ?? 0);
 
   const fieldErrors: Record<string, string> = {};
@@ -80,6 +81,9 @@ export async function updateDesign(id: string, _prev: ActionState, form: FormDat
   if (!["", "dtf", "embroidery", "mixed"].includes(printMethod)) fieldErrors.print_method = "Choose a print method.";
   if (!labelA || !labelB) fieldErrors.version_a_label = "Both versions need a label.";
   if (price === "invalid") fieldErrors.price = "Enter a price in rupees, like 1999.";
+  if (compareAt === "invalid") fieldErrors.compare_at_price = "Enter a price in rupees, or leave empty.";
+  else if (compareAt !== null && (price === null || price === "invalid" || compareAt <= price))
+    fieldErrors.compare_at_price = "Must be higher than the selling price.";
   if (!Number.isInteger(sortOrder)) fieldErrors.sort_order = "Whole number only.";
   if (Object.keys(fieldErrors).length) return { fieldErrors };
 
@@ -99,6 +103,7 @@ export async function updateDesign(id: string, _prev: ActionState, form: FormDat
       version_a_label: labelA,
       version_b_label: labelB,
       price,
+      compare_at_price: compareAt,
       sort_order: sortOrder,
     })
     .eq("id", id);

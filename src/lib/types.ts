@@ -80,6 +80,8 @@ export type Design = {
    * tracked (seed mode without a database), and every size is available.
    */
   stock: Record<string, Record<VersionKey, Record<Size, number>>> | null;
+  /** Original price in paise, shown crossed out when higher than `price`. Display only. */
+  compareAtPrice: number | null;
   /** Sizes this design is sold in, smallest first. */
   sizes: Size[];
   /** Product photos; empty until uploaded, in which case drawings are shown. */

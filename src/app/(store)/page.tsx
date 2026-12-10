@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Price } from "@/components/price";
 import type { CSSProperties } from "react";
 import { Scribble, SpinBadge } from "@/components/funky";
 import { ThemedHero } from "@/components/themed-hero";
@@ -200,7 +201,7 @@ export default async function HomePage() {
 
                   <div className="flex items-center justify-between gap-4 border-t-[2.5px] border-dashed border-ink/25 pt-4">
                     <p className="font-mono text-sm font-bold">
-                      {formatPrice(d.price)}
+                      <Price design={d} showOff />
                       {pairPrice(d) !== null && (
                         <span className="ml-2 text-red">· pair {formatPrice(pairPrice(d))}</span>
                       )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Price } from "@/components/price";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -198,7 +199,9 @@ export function ProductBuy({ design }: { design: Design }) {
             </h1>
             <div className="mt-2 flex items-baseline justify-between gap-3">
               <p className="font-mono text-xs text-paper/70 uppercase">{meta}</p>
-              <p className="font-mono text-base font-bold whitespace-nowrap md:text-lg">{formatPrice(design.price)}</p>
+              <p className="font-mono text-base font-bold whitespace-nowrap md:text-lg">
+                <Price design={design} showOff />
+              </p>
             </div>
           </div>
 
@@ -351,7 +354,9 @@ export function ProductBuy({ design }: { design: Design }) {
           <div className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-white/20 bg-[var(--t-bg)] px-4 text-paper pt-3 pb-[max(12px,env(safe-area-inset-bottom))] md:static md:mt-7 md:border-0 md:bg-transparent md:p-0">
             <div className="flex items-center justify-between gap-4">
               <div className="md:hidden">
-                <p className="font-mono text-base leading-none font-bold">{formatPrice(design.price)}</p>
+                <p className="font-mono text-base leading-none font-bold">
+                  <Price design={design} />
+                </p>
                 <p className="mt-1 text-xs font-medium text-paper/70">
                   {[choice, size ? `Size ${size}` : "Pick a size"].filter(Boolean).join(" · ")}
                 </p>

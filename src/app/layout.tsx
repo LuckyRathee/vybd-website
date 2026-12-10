@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { SITE_URL } from "@/lib/site";
 import { Anton, Archivo_Black, Instrument_Serif, Permanent_Marker, Space_Grotesk, Space_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -16,6 +17,7 @@ const mono = Space_Mono({ variable: "--font-space-mono", subsets: ["latin"], wei
 const body = Space_Grotesk({ variable: "--font-space", subsets: ["latin"], weight: ["400", "500", "700"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "VYBD · Heavyweight hoodies",
     template: "%s · VYBD",

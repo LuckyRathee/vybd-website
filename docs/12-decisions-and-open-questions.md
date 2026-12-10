@@ -71,6 +71,9 @@ The single place where the state of every decision is recorded. Update this file
 
 | Date | Change |
 |---|---|
+| 2026-12-10 | Content and SEO: Admin → Content edits the About page and blog posts (Markdown, drafts, publish, cover photo, Google description). Blog at `/blog` with article structured data and share previews. Added `/sitemap.xml`, `/robots.txt` and `/llms.txt`. Migration `20261213000100_content.sql`. |
+| 2026-12-10 | Offer price: optional original price per design, shown crossed out with % off; customers are charged the selling price. Migration `20261213000000_compare_at_price.sql`. |
+| 2026-12-10 | Live payments switched on with Razorpay live keys (set on the server with `scripts/set-razorpay-keys.sh`); ₹1 live test order paid and webhook received. |
 | 2026-12-09 | Two addresses in one order: with two or more items in the bag, checkout can send some items to a second address (one payment, two parcels). Each parcel pays the shipping fee unless the whole order ships free. Staff add separate tracking for parcel 2; customers see both parcels. Migration `20261212000000_second_address.sql`. |
 | 2026-12-09 | Coupons: the owner creates, pauses and deletes codes at `/admin/coupons` (percent or flat, minimum order, usage limit, dates). Checkout has a code box; the code comes off after the pair price, shipping isn't discounted, and a use counts once the order is paid. Migration `20261211000100_coupon_usage.sql`. |
 | 2026-12-09 | Sizes per design: each design's admin page picks which of XS to 5XL it is sold in. Turning a size off hides it from the shop and keeps its stock row. Migration `20261211000000_design_sizes.sql`. |
