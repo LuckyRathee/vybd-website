@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { loadAccountBag, saveAccountBag } from "@/app/(store)/bag-actions";
-import { bagTotals, clampQty, lineKey, parseBag, priceLines, STORAGE_KEY, type BagLine, type PricedLine } from "@/lib/bag";
+import { bagTotals, clampQty, lineKey, MAX_BAG_LINES, parseBag, priceLines, STORAGE_KEY, type BagLine, type PricedLine } from "@/lib/bag";
 import type { Design, Size, VersionKey } from "@/lib/types";
 
 /* Device storage, wrapped so private windows or blocked storage never break the page */
@@ -153,9 +153,10 @@ type BagContextValue = {
   total: number | null;
   open: boolean;
   setOpen: (open: boolean) => void;
-  add: (item: BagItem) => void;
-  /** Adds several hoodies in one step (e.g. both versions of a design). */
-  addMany: (items: BagItem[]) => void;
+  /** False when the bag already holds MAX_BAG_LINES different items and this would be a new one. */
+  add: (item: BagItem) => boolean;
+  /** Adds several hoodies in one step (e.g. both versions of a design). All or nothing. */
+  addMany: (items: BagItem[]) => boolean;
   setQty: (key: string, qty: number) => void;
   remove: (key: string) => void;
   clear: () => void;
@@ -185,11 +186,15 @@ export function BagProvider({ designs, children }: { designs: Design[]; children
       let next = stored;
       for (const item of items) {
         const key = lineKey(item);
-        next = next.some((l) => lineKey(l) === key)
-          ? next.map((l) => (lineKey(l) === key ? { ...l, qty: clampQty(l.qty + 1) } : l))
-          : [...next, { ...item, qty: 1 }];
+        if (next.some((l) => lineKey(l) === key)) {
+          next = next.map((l) => (lineKey(l) === key ? { ...l, qty: clampQty(l.qty + 1) } : l));
+        } else {
+          if (next.length >= MAX_BAG_LINES) return false;
+          next = [...next, { ...item, qty: 1 }];
+        }
       }
       writeRaw(next);
+      return true;
     },
     [stored],
   );

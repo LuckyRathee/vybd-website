@@ -22,6 +22,8 @@ export type PricedLine = BagLine & {
 };
 
 export const MAX_QTY_PER_LINE = 5;
+/** Different items (design, colour, version, size) one bag and one order can hold. Same limit everywhere. */
+export const MAX_BAG_LINES = 40;
 export const STORAGE_KEY = "vybd.bag.v1";
 
 export function lineKey(l: Pick<BagLine, "slug" | "colour" | "version" | "size">) {

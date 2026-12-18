@@ -9,6 +9,7 @@ import { useBag } from "@/components/bag-provider";
 import { HoodieArt } from "@/components/hoodie-art";
 import { findPhoto, ProductVisual } from "@/components/product-visual";
 import { Button } from "@/components/ui";
+import { MAX_BAG_LINES } from "@/lib/bag";
 import { isAvailable } from "@/lib/design-helpers";
 import { themeFor } from "@/lib/design-theme";
 import { themeVars } from "@/lib/palette";
@@ -35,28 +36,33 @@ export function ProductBuy({ design }: { design: Design }) {
   const current = design.versions.find((v) => v.key === version)!;
   const other = design.versions.find((v) => v.key !== version)!;
   const priced = design.price !== null;
-  const { add, addMany, setOpen } = useBag();
+  const { addMany, setOpen } = useBag();
+  const [bagFull, setBagFull] = useState(false);
+
+  /** Adds to the bag and opens it, or says the bag is full. */
+  function put(items: Parameters<typeof addMany>[0]) {
+    const added = addMany(items);
+    setBagFull(!added);
+    if (added) setOpen(true);
+  }
   const ok = (v: VersionKey, s: Size) => isAvailable(design, colour, v, s);
 
   function addToBag() {
     if (!priced || !size) return;
-    add({ slug: design.slug, colour, version, size });
-    setOpen(true);
+    put([{ slug: design.slug, colour, version, size }]);
   }
 
   function addOther() {
     if (!priced || !otherSize) return;
-    add({ slug: design.slug, colour, version: other.key, size: otherSize });
-    setOpen(true);
+    put([{ slug: design.slug, colour, version: other.key, size: otherSize }]);
   }
 
   function addBoth() {
     if (!priced || !size || !otherSize) return;
-    addMany([
+    put([
       { slug: design.slug, colour, version, size },
       { slug: design.slug, colour, version: other.key, size: otherSize },
     ]);
-    setOpen(true);
   }
 
   // Photos for the chosen colour and version: its front first, then shared shots.
@@ -370,6 +376,11 @@ export function ProductBuy({ design }: { design: Design }) {
                 {priced ? (size ? "Add to bag →" : "Pick a size") : "Coming soon"}
               </Button>
             </div>
+            {bagFull && (
+              <p role="alert" className="mt-3 text-sm font-bold">
+                Your bag is full ({MAX_BAG_LINES} different items). Check out or remove something to add more.
+              </p>
+            )}
           </div>
 
           <p className="mt-4 hidden text-xs font-medium text-paper/70 md:block">

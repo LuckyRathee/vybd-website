@@ -1,6 +1,6 @@
 import "server-only";
 import { normalisePhone, validateCheckout, type CheckoutDetails, type FieldErrors } from "@/lib/address";
-import { clampQty, type BagLine } from "@/lib/bag";
+import { clampQty, MAX_BAG_LINES, type BagLine } from "@/lib/bag";
 import { pairSaving, shippingFor } from "@/lib/pricing";
 import { checkCoupon } from "@/lib/coupons";
 import { db } from "@/lib/supabase/admin";
@@ -55,7 +55,8 @@ export type PriceResult = { ok: true; order: PricedOrder } | { ok: false; error:
 export function cleanBag(raw: unknown): BagLine[] {
   if (!Array.isArray(raw)) return [];
   const merged = new Map<string, BagLine>();
-  for (const item of raw.slice(0, 40)) {
+  // Bounded so a crafted request can't make the server loop for long; real bags stop at MAX_BAG_LINES.
+  for (const item of raw.slice(0, MAX_BAG_LINES * 5)) {
     if (!item || typeof item !== "object") continue;
     const { slug, colour, version, size, qty } = item as Record<string, unknown>;
     if (typeof slug !== "string" || typeof colour !== "string") continue;
@@ -122,11 +123,17 @@ export function splitParcels(order: PricedOrder, toSecond: boolean[]): PriceResu
 }
 
 /** Price the bag from fresh database rows (never the cached catalogue). */
-export async function priceBag(bag: BagLine[], coupon?: string | null): Promise<PriceResult> {
+export async function priceBag(bag: BagLine[], coupon?: string | null, retried = false): Promise<PriceResult> {
   if (bag.length === 0) return { ok: false, error: "Your bag is empty." };
+  if (bag.length > MAX_BAG_LINES) {
+    return {
+      ok: false,
+      error: `Your bag has ${bag.length} different items. One order can hold up to ${MAX_BAG_LINES}; remove some and try again.`,
+    };
+  }
 
   const slugs = [...new Set(bag.map((l) => l.slug))];
-  const [{ data, error }, { data: settings }] = await Promise.all([
+  const [{ data, error }, { data: settings, error: settingsError }] = await Promise.all([
     db()
       .from("designs")
       .select(
@@ -137,6 +144,11 @@ export async function priceBag(bag: BagLine[], coupon?: string | null): Promise<
     db().from("site_settings").select("shipping_fee, free_shipping_threshold").eq("id", true).maybeSingle(),
   ]);
   if (error) throw new Error(`Could not read prices: ${error.message}`);
+  // Never fall back to free shipping because the shipping rule could not be read.
+  if (settingsError || !settings) {
+    console.error("Could not read shipping settings", settingsError?.message ?? "no settings row");
+    return { ok: false, error: "We couldn't work out shipping just now. Your bag is kept. Please try again in a moment." };
+  }
   const bySlug = new Map((data as unknown as DesignRow[]).map((d) => [d.slug, d]));
 
   const lines: OrderLine[] = [];
@@ -153,6 +165,11 @@ export async function priceBag(bag: BagLine[], coupon?: string | null): Promise<
     if (!variant || !offered) return { ok: false, error: `${label} is not sold. Remove it from your bag.` };
     const available = variant.stock - variant.reserved;
     if (available < l.qty) {
+      // Sizes held by checkouts that were never paid may be overdue: free them and look once more.
+      if (!retried) {
+        const { data: freed } = await db().rpc("expire_orders");
+        if (typeof freed === "number" && freed > 0) return priceBag(bag, coupon, true);
+      }
       return {
         ok: false,
         error: available <= 0 ? `${label} just sold out.` : `Only ${available} left of ${label}. Lower the quantity.`,
@@ -183,8 +200,8 @@ export async function priceBag(bag: BagLine[], coupon?: string | null): Promise<
   const afterPairs = subtotal - discount;
   // Shipping follows the pair-price total, so a coupon never takes free shipping away.
   const shipping_fee = shippingFor(afterPairs, {
-    fee: settings?.shipping_fee ?? null,
-    freeFrom: settings?.free_shipping_threshold ?? null,
+    fee: settings.shipping_fee ?? null,
+    freeFrom: settings.free_shipping_threshold ?? null,
   });
   let coupon_code: string | null = null;
   let coupon_discount = 0;

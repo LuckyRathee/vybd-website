@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AutoRefresh } from "@/components/auto-refresh";
 import { Suspense } from "react";
 import { ContentPage } from "@/components/content-page";
 import { OrderTracking } from "@/components/order-tracking";
@@ -84,7 +85,9 @@ async function OrderDetails({
   }
 
   const lines = (order.order_lines ?? []) as Line[];
-  const paid = order.status !== "pending_payment" && order.status !== "expired";
+  const confirming = order.status === "pending_payment";
+  const unpaid = order.status === "expired";
+  const paid = !confirming && !unpaid;
   const tracked = paid
     ? (await db().from("orders").select(TRACKING_COLUMNS).eq("number", order.number).eq("access_key", key).maybeSingle()).data
     : null;
@@ -95,14 +98,19 @@ async function OrderDetails({
       {!shipping && (
         <p className="font-mono text-sm uppercase">
           Order <span className="font-bold">{order.number}</span> ·{" "}
-          {paid ? <span className="font-bold text-red">Paid</span> : "Confirming payment"}
+          {paid ? <span className="font-bold text-red">Paid</span> : unpaid ? "Not paid" : "Confirming payment"}
         </p>
       )}
       <p>
         Thanks, {order.customer_name.split(" ")[0]}.{" "}
-        {paid ? "Its progress shows below." : "This page updates once Razorpay confirms the payment."} Keep this page&apos;s link to
-        check your order later.
+        {paid
+          ? "Its progress shows below."
+          : unpaid
+            ? "This order wasn't paid in time, so it was closed. If money left your account for it, contact us with this order number."
+            : "This page updates by itself once Razorpay confirms the payment. Please don't pay again."}{" "}
+        Keep this page&apos;s link to check your order later.
       </p>
+      {confirming && <AutoRefresh />}
 
       {shipping && <OrderTracking t={shipping} showItems={false} />}
 

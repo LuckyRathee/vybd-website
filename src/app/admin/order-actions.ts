@@ -26,34 +26,53 @@ export async function updateOrderStatus(orderId: string, _prev: ActionState, for
 
   const now = new Date().toISOString();
   let error: { message: string } | null = null;
+  // Rows changed by a conditional update; 0 means someone else changed the order first.
+  let changed = 1;
+
+  /** Moves the order on only if it is still in the status this form was shown for. */
+  const advance = async (fields: Record<string, unknown>) => {
+    const res = await db().from("orders").update(fields).eq("id", orderId).eq("status", order.status).select("id");
+    error = res.error;
+    changed = res.data?.length ?? 0;
+  };
 
   if (to === "packed") {
-    ({ error } = await db().from("orders").update({ status: "packed", packed_at: now }).eq("id", orderId).eq("status", order.status));
+    await advance({ status: "packed", packed_at: now });
   } else if (to === "shipped") {
     const shipment = readShipment(form);
     if ("error" in shipment) return shipment;
-    ({ error } = await db()
-      .from("orders")
-      .update({ status: "shipped", shipped_at: now, ...shipment })
-      .eq("id", orderId)
-      .eq("status", order.status));
+    await advance({ status: "shipped", shipped_at: now, ...shipment });
   } else if (to === "delivered") {
-    ({ error } = await db().from("orders").update({ status: "delivered", delivered_at: now }).eq("id", orderId).eq("status", order.status));
+    await advance({ status: "delivered", delivered_at: now });
   } else if (to === "cancelled") {
     const { data: ok, error: e } = await db().rpc("cancel_order", { p_order_id: orderId, p_admin: staff.id });
-    error = e ?? (ok ? null : { message: "Order could not be cancelled." });
-    if (!error) updateTag(CATALOGUE_TAG);
+    error = e;
+    changed = ok ? 1 : 0;
+    if (!error && ok) updateTag(CATALOGUE_TAG);
   } else if (to === "refunded") {
     if (staff.role !== "owner") return { error: "Only the owner can mark refunds." };
     const reference = String(form.get("reference") ?? "").trim().slice(0, 80);
     if (!reference) return { error: "Enter the Razorpay refund ID.", fieldErrors: { reference: "Required" } };
-    ({ error } = await db().from("orders").update({ status: "refunded", refunded_at: now }).eq("id", orderId).eq("status", order.status));
-    if (!error) {
-      await db().from("payments").update({ status: "refunded", refund_reference: reference }).eq("order_id", orderId).eq("status", "captured");
+    await advance({ status: "refunded", refunded_at: now });
+    if (!error && changed) {
+      const res = await db()
+        .from("payments")
+        .update({ status: "refunded", refund_reference: reference })
+        .eq("order_id", orderId)
+        .eq("status", "captured")
+        .select("id");
+      if (res.error || !res.data?.length) {
+        console.error("Order marked refunded but its payment was not updated", orderId, res.error?.message);
+        return { error: "The order is marked refunded, but its payment record could not be updated. Check the order before doing anything else." };
+      }
     }
   }
 
-  if (error) return { error: `Could not update the order: ${error.message}` };
+  if (error) return { error: `Could not update the order: ${(error as { message: string }).message}` };
+  if (!changed) {
+    revalidatePath(`/admin/orders/${orderId}`);
+    return { error: "This order was changed by someone else just now. The page has been refreshed; check it and try again." };
+  }
   revalidatePath(`/admin/orders/${orderId}`);
   return { ok: `Marked ${to}.` };
 }

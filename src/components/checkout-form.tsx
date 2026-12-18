@@ -277,16 +277,28 @@ export function CheckoutForm({ shipping, paymentsReady }: { shipping: ShippingRu
         setBusy(true);
         setMessage(null);
         setStage("confirming");
-        const res = await confirmPayment(order.orderId, order.accessKey, r.razorpay_payment_id, r.razorpay_signature);
-        if (res.ok) {
+        // Razorpay only calls this after a successful payment, so whatever happens next the
+        // money has moved: never offer a fresh payment, send the shopper to their order instead.
+        const receipt = `/order/${order.number}?k=${order.accessKey}`;
+        try {
+          const res = await confirmPayment(order.orderId, order.accessKey, r.razorpay_payment_id, r.razorpay_signature);
+          if (!res.ok && res.reason === "unverified") {
+            setBusy(false);
+            setStage(null);
+            setMessage({ tone: "error", text: res.error });
+            return;
+          }
+          // Confirmed, or not confirmed yet: the order page shows which and updates itself.
           setStage("done");
           opened.current = null;
           clear();
-          router.push(`/order/${res.number}?k=${res.accessKey}`);
-        } else {
-          setBusy(false);
-          setStage(null);
-          setMessage({ tone: "error", text: res.error });
+          router.push(res.ok ? `/order/${res.number}?k=${res.accessKey}` : receipt);
+        } catch {
+          // Lost connection or server error: same as "not confirmed yet".
+          setStage("done");
+          opened.current = null;
+          clear();
+          router.push(receipt);
         }
       },
       modal: {

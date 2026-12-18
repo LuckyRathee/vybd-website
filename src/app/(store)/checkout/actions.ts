@@ -143,7 +143,10 @@ export async function startPayment(
   }
 }
 
-export type ConfirmResult = { ok: true; number: string; accessKey: string } | { ok: false; error: string };
+/** "unverified": the browser's result failed its checks; "pending": not confirmed yet, the webhook will finish it. */
+export type ConfirmResult =
+  | { ok: true; number: string; accessKey: string }
+  | { ok: false; reason: "unverified" | "pending"; error: string };
 
 /**
  * Step 6 of docs/07: the browser hands over Razorpay's result. The signature
@@ -156,7 +159,7 @@ export async function confirmPayment(
   paymentId: string,
   signature: string,
 ): Promise<ConfirmResult> {
-  const fail = { ok: false as const, error: "We could not confirm the payment yet. If money left your account, your order is safe: it updates automatically within a few minutes." };
+  const fail = { ok: false as const, reason: "pending" as const, error: "We could not confirm the payment yet. If money left your account, your order is safe: it updates automatically within a few minutes." };
   if (typeof orderId !== "string" || typeof accessKey !== "string" || typeof paymentId !== "string" || typeof signature !== "string") return fail;
 
   const { data: order } = await db()
@@ -167,11 +170,11 @@ export async function confirmPayment(
     .maybeSingle();
   const gatewayOrderId = (order?.payments as { gateway_order_id: string }[] | undefined)?.[0]?.gateway_order_id;
   if (!order || !gatewayOrderId) return fail;
-  if (!checkoutSignatureValid(gatewayOrderId, paymentId, signature)) return { ok: false, error: "Payment could not be verified." };
+  if (!checkoutSignatureValid(gatewayOrderId, paymentId, signature)) return { ok: false, reason: "unverified", error: "Payment could not be verified." };
 
   try {
     let payment = await fetchPayment(paymentId);
-    if (payment.order_id !== gatewayOrderId) return { ok: false, error: "Payment could not be verified." };
+    if (payment.order_id !== gatewayOrderId) return { ok: false, reason: "unverified", error: "Payment could not be verified." };
     if (payment.status === "authorized") payment = await capturePayment(paymentId, payment.amount);
     if (payment.status !== "captured") return fail;
 
