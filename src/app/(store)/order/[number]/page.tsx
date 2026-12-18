@@ -87,6 +87,7 @@ async function OrderDetails({
   const lines = (order.order_lines ?? []) as Line[];
   const confirming = order.status === "pending_payment";
   const unpaid = order.status === "expired";
+  // Paid after the hold ran out and a size sold out since: shown with its tracking card.
   const paid = !confirming && !unpaid;
   const tracked = paid
     ? (await db().from("orders").select(TRACKING_COLUMNS).eq("number", order.number).eq("access_key", key).maybeSingle()).data

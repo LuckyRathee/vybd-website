@@ -63,8 +63,9 @@ export function OrderTracking({ t, showItems = true }: { t: Tracking; showItems?
           )}
           {!t.trackingNumber && !stopped && (
             <p className="text-sm">
-              {t.status === "paid" ? "We're getting your order ready." : "Packed and waiting for pickup."} Courier details show here once it
-              ships to {t.city}.
+              {t.status === "payment_review"
+                ? "Your payment arrived after the order's hold ran out, and a size sold out in the meantime. We're checking stock and will contact you: either it ships as normal, or you get a full refund. Please don't pay again."
+                : `${t.status === "paid" ? "We're getting your order ready." : "Packed and waiting for pickup."} Courier details show here once it ships to ${t.city}.`}
             </p>
           )}
         </>

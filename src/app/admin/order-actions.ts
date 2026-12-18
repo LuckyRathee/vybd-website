@@ -4,11 +4,13 @@ import { revalidatePath, updateTag } from "next/cache";
 import type { ActionState } from "@/app/admin/actions";
 import { requireAdmin } from "@/lib/admin/auth";
 import { CATALOGUE_TAG } from "@/lib/catalogue";
+import { fetchPayment, fetchRefund } from "@/lib/razorpay";
 import { db } from "@/lib/supabase/admin";
 
 /* Order handling from the admin (docs/08). Every action re-checks the staff login. */
 
 const NEXT: Record<string, string[]> = {
+  payment_review: ["refunded"],
   paid: ["packed", "cancelled", "refunded"],
   packed: ["shipped", "cancelled", "refunded"],
   shipped: ["delivered"],
@@ -51,21 +53,7 @@ export async function updateOrderStatus(orderId: string, _prev: ActionState, for
     if (!error && ok) updateTag(CATALOGUE_TAG);
   } else if (to === "refunded") {
     if (staff.role !== "owner") return { error: "Only the owner can mark refunds." };
-    const reference = String(form.get("reference") ?? "").trim().slice(0, 80);
-    if (!reference) return { error: "Enter the Razorpay refund ID.", fieldErrors: { reference: "Required" } };
-    await advance({ status: "refunded", refunded_at: now });
-    if (!error && changed) {
-      const res = await db()
-        .from("payments")
-        .update({ status: "refunded", refund_reference: reference })
-        .eq("order_id", orderId)
-        .eq("status", "captured")
-        .select("id");
-      if (res.error || !res.data?.length) {
-        console.error("Order marked refunded but its payment was not updated", orderId, res.error?.message);
-        return { error: "The order is marked refunded, but its payment record could not be updated. Check the order before doing anything else." };
-      }
-    }
+    return recordRefund(orderId, String(form.get("reference") ?? ""));
   }
 
   if (error) return { error: `Could not update the order: ${(error as { message: string }).message}` };
@@ -163,4 +151,70 @@ export async function deleteOrderUpdate(updateId: string, orderId: string): Prom
   if (error) return { error: error.message };
   revalidatePath(`/admin/orders/${orderId}`);
   return { ok: "Removed." };
+}
+
+/**
+ * Records a refund made in the Razorpay dashboard. The refund ID is checked with Razorpay
+ * (it must belong to this order's payment and not have failed), then the order and payment
+ * change together in one database step. Nothing is sent to Razorpay; no money moves here.
+ */
+async function recordRefund(orderId: string, rawReference: string): Promise<ActionState> {
+  const reference = rawReference.trim().slice(0, 80);
+  if (!/^rfnd_[A-Za-z0-9]+$/.test(reference)) {
+    return { error: "Enter the Razorpay refund ID (it starts with rfnd_).", fieldErrors: { reference: "Starts with rfnd_" } };
+  }
+  const { data: payment } = await db()
+    .from("payments")
+    .select("gateway_payment_id")
+    .eq("order_id", orderId)
+    .in("status", ["captured", "partially_refunded"])
+    .maybeSingle();
+  if (!payment?.gateway_payment_id) return { error: "This order has no captured payment to refund." };
+
+  let refundedTotal: number;
+  try {
+    const refund = await fetchRefund(reference);
+    if (refund.payment_id !== payment.gateway_payment_id) {
+      return { error: "That refund belongs to a different payment. Check the refund ID.", fieldErrors: { reference: "Wrong payment" } };
+    }
+    if (refund.status === "failed") return { error: "Razorpay says this refund failed. Refund again before recording it." };
+    refundedTotal = (await fetchPayment(payment.gateway_payment_id)).amount_refunded ?? refund.amount;
+  } catch (e) {
+    console.error("Refund check failed", e instanceof Error ? e.message : e);
+    return { error: "Razorpay couldn't confirm this refund ID. Check it and try again." };
+  }
+
+  const { data: result, error } = await db().rpc("record_refund", {
+    p_order_id: orderId,
+    p_reference: reference,
+    p_refunded_total: refundedTotal,
+  });
+  if (error) return { error: `Could not record the refund: ${error.message}` };
+  revalidatePath(`/admin/orders/${orderId}`);
+  switch (result) {
+    case "refunded":
+      return { ok: "Refund recorded. The order is marked refunded." };
+    case "partial":
+      return { ok: `Partial refund recorded (₹${Math.round(refundedTotal / 100)}). The order keeps its status.` };
+    case "wrong_status":
+      return { error: "This order can't be refunded in its current state. The page has been refreshed." };
+    case "no_payment":
+      return { error: "This order has no single captured payment to mark refunded. Check it in Razorpay." };
+    default:
+      return { error: "The refund amount from Razorpay doesn't fit this payment. Check it in Razorpay." };
+  }
+}
+
+/** Keeps an order that was paid late, once its sizes are back in stock. */
+export async function keepReviewedOrder(orderId: string): Promise<ActionState> {
+  await requireAdmin();
+  const { data: result, error } = await db().rpc("resolve_payment_review", { p_order_id: orderId });
+  if (error) return { error: `Could not update the order: ${error.message}` };
+  revalidatePath(`/admin/orders/${orderId}`);
+  if (result === "paid") {
+    updateTag(CATALOGUE_TAG);
+    return { ok: "Stock taken. The order is now paid and ready to pack." };
+  }
+  if (result === "out_of_stock") return { error: "A size in this order is still out of stock. Add stock in Designs first, or refund it." };
+  return { error: "This order is no longer waiting for a decision. The page has been refreshed." };
 }

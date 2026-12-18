@@ -71,6 +71,7 @@ The single place where the state of every decision is recorded. Update this file
 
 | Date | Change |
 |---|---|
+| 2026-12-18 | Audit batch 1, part B: new order state `payment_review` (paid after the hold expired and a size sold out since); admin can keep it once stock is added or record a refund. `mark_order_paid` locks order then payment, never overwrites a refund and flags a second payment; refunds are checked with Razorpay and recorded in one step (`record_refund`). Migration `20261218000000_payment_review.sql` (self-testing). |
 | 2026-12-18 | Audit batch 1, part A: a server timer frees unpaid checkout holds every minute (`deploy/vybd-expire-orders.*`, route `/api/internal/expire-orders`, blocked in nginx); checkout stops instead of charging no shipping when settings can't be read; one 40-item limit for bag and checkout with a clear message; payment confirmation can no longer freeze checkout and the order page refreshes itself while confirming; admin status changes report conflicts. |
 | 2026-12-10 | Policies (shipping, returns, exchanges, refunds, terms) are written in Admin → Content; a page shows its placeholder until text is saved. New Exchanges page. Contact page now shows the support email, WhatsApp and hours from Settings. |
 | 2026-12-10 | Content and SEO: Admin → Content edits the About page and blog posts (Markdown, drafts, publish, cover photo, Google description). Blog at `/blog` with article structured data and share previews. Added `/sitemap.xml`, `/robots.txt` and `/llms.txt`. Migration `20261213000100_content.sql`. |

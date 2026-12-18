@@ -35,6 +35,7 @@ export function suggestedLink(courier: string, awb: string): string {
 export const STATUS_LABEL: Record<string, string> = {
   pending_payment: "Awaiting payment",
   expired: "Not paid",
+  payment_review: "Checking stock",
   paid: "Order placed",
   packed: "Packed",
   shipped: "Shipped",

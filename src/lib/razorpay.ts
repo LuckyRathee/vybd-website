@@ -46,7 +46,15 @@ export type GatewayPayment = {
   currency: string;
   status: "created" | "authorized" | "captured" | "refunded" | "failed";
   method: string | null;
+  /** Total refunded so far, in paise. */
+  amount_refunded?: number;
 };
+
+export type GatewayRefund = { id: string; payment_id: string; amount: number; status: "pending" | "processed" | "failed" };
+
+export function fetchRefund(refundId: string) {
+  return call<GatewayRefund>(`/refunds/${encodeURIComponent(refundId)}`);
+}
 
 export function fetchPayment(paymentId: string) {
   return call<GatewayPayment>(`/payments/${encodeURIComponent(paymentId)}`);

@@ -34,6 +34,7 @@ export default function AccountPage({ searchParams }: PageProps<"/account">) {
 const STATUS: Record<string, string> = {
   pending_payment: "Awaiting payment",
   expired: "Not paid",
+  payment_review: "Checking stock",
   paid: "Paid",
   packed: "Packed",
   shipped: "Shipped",

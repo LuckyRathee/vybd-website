@@ -30,6 +30,7 @@ export function StatusPill({ status }: { status: string }) {
     archived: "bg-charcoal text-paper",
     pending_payment: "bg-paper text-ink",
     expired: "bg-charcoal text-paper",
+    payment_review: "bg-yellow-200 text-ink",
     paid: "bg-red text-white",
     packed: "bg-violet text-ink",
     shipped: "bg-blue text-white",
