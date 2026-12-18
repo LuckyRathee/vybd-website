@@ -3,12 +3,12 @@
 import { useActionState, useTransition } from "react";
 import type { ActionState } from "@/app/admin/actions";
 import { clearAttention, keepReviewedOrder, updateOrderStatus } from "@/app/admin/order-actions";
-import { ShippingFields } from "@/components/admin/shipment-panel";
+import { ShippingFields, type Shipment } from "@/components/admin/shipment-panel";
 import { Field, inputClass, Notice, Panel } from "@/components/admin/ui";
 import { Button } from "@/components/ui";
 
 /** The next steps an order can take, as small forms. */
-export function OrderControls({ id, status, isOwner }: { id: string; status: string; isOwner: boolean }) {
+export function OrderControls({ id, status, isOwner, shipment }: { id: string; status: string; isOwner: boolean; shipment?: Shipment }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(updateOrderStatus.bind(null, id), {});
   const fe = state.fieldErrors ?? {};
   const [keep, keepAction, keeping] = useActionState<ActionState, FormData>(() => keepReviewedOrder(id), {});
@@ -38,7 +38,7 @@ export function OrderControls({ id, status, isOwner }: { id: string; status: str
         {status === "packed" && (
           <form action={action} className="space-y-3">
             <input type="hidden" name="to" value="shipped" />
-            <ShippingFields fe={fe} />
+            <ShippingFields initial={shipment} fe={fe} />
             <Button type="submit" disabled={pending}>Mark shipped</Button>
           </form>
         )}

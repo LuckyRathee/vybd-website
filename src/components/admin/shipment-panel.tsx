@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import type { ActionState } from "@/app/admin/actions";
-import { addOrderUpdate, deleteOrderUpdate, updateParcel2, updateShipment } from "@/app/admin/order-actions";
+import { addOrderUpdate, bookWithShiprocket, deleteOrderUpdate, updateParcel2, updateShipment } from "@/app/admin/order-actions";
 import { Field, inputClass, Notice, Panel } from "@/components/admin/ui";
 import { Button } from "@/components/ui";
 import { COURIERS, suggestedLink, when } from "@/lib/shipping";
@@ -104,18 +104,101 @@ function Parcel2Form({ id, parcel }: { id: string; parcel: Parcel2 }) {
   );
 }
 
+/** One parcel's booking in Shiprocket. */
+export type SrParcel = {
+  label: string;
+  stage: "created" | "awb" | "pickup" | null;
+  status: string | null;
+  labelUrl: string | null;
+  courier: string | null;
+  awb: string | null;
+  /** Tracking typed in by hand: staff booked it themselves. */
+  manual: boolean;
+};
+
+const STAGE: Record<string, string> = {
+  created: "Order created · no courier yet",
+  awb: "Courier assigned · pickup not booked",
+  pickup: "Pickup requested",
+};
+
+/** Shiprocket booking state, with a button to book or finish booking a packed order. */
+function ShiprocketBox({ id, status, on, parcels }: { id: string; status: string; on: boolean; parcels: SrParcel[] }) {
+  const [state, book, booking] = useActionState<ActionState, FormData>(() => bookWithShiprocket(id), {});
+  const unfinished = parcels.some((p) => !p.manual && p.stage !== "pickup");
+  const canBook = on && status === "packed" && unfinished;
+  const anything = parcels.some((p) => p.stage);
+  if (!anything && !canBook) return null;
+
+  return (
+    <div className="space-y-3 rounded-xl border-[2.5px] border-ink/15 p-3">
+      <p className="font-mono text-xs font-bold uppercase">Shiprocket</p>
+      {parcels.map((p) =>
+        p.stage ? (
+          <dl key={p.label} className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+            {parcels.length > 1 && <dt className="font-mono text-xs font-bold uppercase sm:col-span-2">{p.label}</dt>}
+            <dt className="font-mono text-xs text-muted uppercase">Booking</dt>
+            <dd className="font-bold">{STAGE[p.stage]}</dd>
+            {p.awb && (
+              <>
+                <dt className="font-mono text-xs text-muted uppercase">Courier</dt>
+                <dd>
+                  {p.courier} · <span className="font-mono">{p.awb}</span>
+                </dd>
+              </>
+            )}
+            {p.status && (
+              <>
+                <dt className="font-mono text-xs text-muted uppercase">Courier says</dt>
+                <dd>{p.status}</dd>
+              </>
+            )}
+            {p.labelUrl && (
+              <>
+                <dt className="font-mono text-xs text-muted uppercase">Label</dt>
+                <dd>
+                  <a className="underline" href={p.labelUrl} target="_blank" rel="noopener noreferrer">
+                    Download to print
+                  </a>
+                </dd>
+              </>
+            )}
+          </dl>
+        ) : (
+          parcels.length > 1 && (
+            <p key={p.label} className="text-sm text-muted">
+              {p.label}: {p.manual ? "tracking added by hand" : "not booked yet"}
+            </p>
+          )
+        ),
+      )}
+      {canBook && (
+        <form action={book}>
+          <Button type="submit" disabled={booking}>
+            {booking ? "Booking…" : anything ? "Finish Shiprocket booking" : "Book with Shiprocket"}
+          </Button>
+        </form>
+      )}
+      {state.error && <Notice tone="error">{state.error}</Notice>}
+      {state.ok && <Notice>{state.ok}</Notice>}
+    </div>
+  );
+}
+
 export function ShipmentPanel({
   id,
   status,
   shipment,
   parcel2 = null,
   updates,
+  shiprocket,
 }: {
   id: string;
   status: string;
   shipment: Shipment;
   parcel2?: Parcel2 | null;
   updates: Update[];
+  shiprocket: { on: boolean; parcels: SrParcel[] };
 }) {
   const shipped = status === "shipped" || status === "delivered";
   const canPost = ["paid", "packed", "shipped", "delivered"].includes(status);
@@ -173,7 +256,14 @@ export function ShipmentPanel({
             {saveState.ok && <Notice>{saveState.ok}</Notice>}
           </form>
         )}
-        {!shipped && <p className="text-sm text-muted">Courier details are added with “Mark shipped”{parcel2 ? " (parcel 1)" : ""}.</p>}
+        <ShiprocketBox id={id} status={status} on={shiprocket.on} parcels={shiprocket.parcels} />
+        {!shipped && (
+          <p className="text-sm text-muted">
+            {shiprocket.on
+              ? "Packing books the parcel with Shiprocket. The order moves to shipped when the courier picks it up, and to delivered when it arrives."
+              : `Courier details are added with “Mark shipped”${parcel2 ? " (parcel 1)" : ""}.`}
+          </p>
+        )}
         {parcel2 && canPost && <Parcel2Form id={id} parcel={parcel2} />}
 
         {canPost && (

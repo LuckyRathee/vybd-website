@@ -5,6 +5,7 @@ import type { ActionState } from "@/app/admin/actions";
 import { requireAdmin } from "@/lib/admin/auth";
 import { CATALOGUE_TAG } from "@/lib/catalogue";
 import { fetchPayment, fetchRefund } from "@/lib/razorpay";
+import { bookShipments, shiprocketConfig } from "@/lib/shiprocket-booking";
 import { db } from "@/lib/supabase/admin";
 
 /* Order handling from the admin (docs/08). Every action re-checks the staff login. */
@@ -62,7 +63,21 @@ export async function updateOrderStatus(orderId: string, _prev: ActionState, for
     return { error: "This order was changed by someone else just now. The page has been refreshed; check it and try again." };
   }
   revalidatePath(`/admin/orders/${orderId}`);
+  // Packing books the parcel with Shiprocket, when it is set up.
+  if (to === "packed" && (await shiprocketConfig())) {
+    const booked = await bookShipments(orderId);
+    revalidatePath(`/admin/orders/${orderId}`);
+    return "ok" in booked ? { ok: `Marked packed. ${booked.ok}` } : { error: `Marked packed, but ${booked.error}` };
+  }
   return { ok: `Marked ${to}.` };
+}
+
+/** Books (or finishes booking) a packed order with Shiprocket. */
+export async function bookWithShiprocket(orderId: string): Promise<ActionState> {
+  await requireAdmin();
+  const booked = await bookShipments(orderId);
+  revalidatePath(`/admin/orders/${orderId}`);
+  return booked;
 }
 
 export async function clearAttention(orderId: string): Promise<ActionState> {
