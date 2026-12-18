@@ -9,7 +9,7 @@ import { SpecTiles } from "@/components/spec-tiles";
 import { Stage } from "@/components/stage";
 import { ButtonLink, Chip, SectionTitle, Ticker } from "@/components/ui";
 import { getDesigns } from "@/lib/catalogue";
-import { stageTone } from "@/lib/design-helpers";
+import { pairInStock, stageTone } from "@/lib/design-helpers";
 import { pairPrice } from "@/lib/pricing";
 import { rackItems } from "@/lib/rack";
 import { fitTitle, formatPrice, garmentTypeLabel } from "@/lib/format";
@@ -22,6 +22,12 @@ export default async function HomePage() {
   const designs = await getDesigns();
   const rack = rackItems(designs);
   const lights = heroThemes(designs);
+  // Advertise only a pair price a shopper can actually buy today; none on offer, no amount.
+  const pairPrices = designs
+    .filter(pairInStock)
+    .map((d) => pairPrice(d))
+    .filter((n): n is number => n !== null);
+  const pairsFrom = pairPrices.length ? Math.min(...pairPrices) : null;
 
   return (
     <>
@@ -97,7 +103,7 @@ export default async function HomePage() {
           tone="red"
           reverse
           className="absolute inset-x-[-3%] top-1/2 -translate-y-1/2 rotate-[3.5deg]"
-          items={["Pair it up", "two versions", "₹4,499 the pair", "made to match", "one each", "side by side"]}
+          items={["Pair it up", "two versions", ...(pairsFrom ? [`pairs from ${formatPrice(pairsFrom)}`] : []), "made to match", "one each", "side by side"]}
         />
         <Ticker
           className="relative -rotate-2"

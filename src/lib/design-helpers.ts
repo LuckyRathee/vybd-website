@@ -52,3 +52,22 @@ export function stageTone(design: Design, colour: string | undefined, hasPhoto: 
   if (!hasPhoto) return "dark";
   return isLightHex(findColour(design, colour).hex) ? "dark" : "light";
 }
+
+/** Product page link that opens on this colour and version, so a reload keeps the same artwork. */
+export function productHref(design: Design, colour: string, version: VersionKey): string {
+  const q = new URLSearchParams();
+  if (design.colours.length > 1) q.set("colour", colour);
+  if (design.hasVersions && version === "b") q.set("version", "b");
+  const qs = q.toString();
+  return `/product/${design.slug}${qs ? `?${qs}` : ""}`;
+}
+
+/** True when both versions can be bought in the same colour right now, i.e. a pair is really on offer. */
+export function pairInStock(design: Design): boolean {
+  if (!design.hasVersions) return false;
+  return design.colours.some(
+    (c) =>
+      design.sizes.some((s) => availableQty(design, c.name, "a", s) > 0) &&
+      design.sizes.some((s) => availableQty(design, c.name, "b", s) > 0),
+  );
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { productHref } from "@/lib/design-helpers";
 import { Price, priceText } from "@/components/price";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
@@ -123,7 +124,7 @@ export function HoodieRack({
               transition={{ type: "spring", stiffness: 260, damping: 20 }}
             >
               <Link
-                href={productHref(current)}
+                href={itemHref(current)}
                 className="inline-flex max-w-full items-center gap-2 rounded-full border-[3px] border-ink bg-white text-ink py-1.5 pr-2 pl-4 shadow-hard-sm md:gap-3"
               >
                 <span className="truncate font-display text-lg leading-none uppercase md:text-xl">{current.label}</span>
@@ -181,7 +182,7 @@ export function HoodieRack({
             const push = active === null || isActive ? 0 : Math.sign(offset) * (34 / Math.pow(dist, 0.75));
             const lean = active === null || isActive ? 0 : Math.sign(offset) * (5 / dist);
             const cutout = findPhoto(item.design, "cutout", item.version, item.colour);
-            const href = productHref(item);
+            const href = itemHref(item);
 
             return (
               <div
@@ -276,12 +277,8 @@ export function HoodieRack({
 }
 
 /** Opens the product page with this hanger's colour and version already chosen. */
-function productHref(item: RackItem) {
-  const q = new URLSearchParams();
-  if (item.design.colours.length > 1) q.set("colour", item.colour);
-  if (item.design.hasVersions && item.version === "b") q.set("version", "b");
-  const qs = q.toString();
-  return `/product/${item.design.slug}${qs ? `?${qs}` : ""}`;
+function itemHref(item: RackItem) {
+  return productHref(item.design, item.colour, item.version);
 }
 
 /** Soft floor shadow (a gradient, not a filter, so it sits well with the paper grain). */

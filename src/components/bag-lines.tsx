@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useBag } from "@/components/bag-provider";
 import { findPhoto, ProductVisual } from "@/components/product-visual";
 import { lineKey, MAX_QTY_PER_LINE } from "@/lib/bag";
-import { stageTone, variantLabel } from "@/lib/design-helpers";
+import { productHref, stageTone, variantLabel } from "@/lib/design-helpers";
 import { formatPrice } from "@/lib/format";
 
 /** The list of bag lines with quantity steppers; shared by the drawer and the bag page. */
@@ -18,7 +18,7 @@ export function BagLines({ onNavigate }: { onNavigate?: () => void }) {
         return (
           <li key={key} className="flex gap-3 rounded-2xl border-[3px] border-ink bg-white p-2.5 shadow-hard-sm">
             <Link
-              href={`/product/${l.slug}`}
+              href={productHref(l.design, l.colour, l.version)}
               onClick={onNavigate}
               className={`relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl ${thumbBg(l)}`}
             >
@@ -28,7 +28,7 @@ export function BagLines({ onNavigate }: { onNavigate?: () => void }) {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <Link
-                    href={`/product/${l.slug}`}
+                    href={productHref(l.design, l.colour, l.version)}
                     onClick={onNavigate}
                     className="block truncate font-display text-xl leading-none uppercase"
                   >
