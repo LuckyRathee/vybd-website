@@ -47,9 +47,25 @@ export async function POST(req: Request) {
       p_event: body,
     });
     if (error) return new Response("Could not record payment", { status: 500 });
+    if (result === "not_found") {
+      // No checkout matches this payment yet. Leave it unprocessed and ask Razorpay to retry
+      // for up to an hour, so a notice that arrives early is not lost. After that, keep it
+      // (unprocessed, so it can be found) and stop the retries.
+      const { data: ev } = await db().from("webhook_events").select("received_at").eq("gateway_event_id", eventId).maybeSingle();
+      const age = ev ? Date.now() - Date.parse(ev.received_at) : 0;
+      console.error("webhook: no checkout for", payment.order_id, payment.id);
+      if (age < 60 * 60 * 1000) return new Response("Payment not matched yet", { status: 503 });
+      return Response.json({ ok: true, unmatched: true });
+    }
+    if (result === "amount_mismatch") console.error("webhook: amount mismatch for", payment.order_id, payment.id);
     if (result !== "already_paid") revalidateTag(CATALOGUE_TAG, "max");
   }
 
-  await db().from("webhook_events").update({ processed_at: new Date().toISOString() }).eq("gateway_event_id", eventId);
+  const { error: doneError } = await db()
+    .from("webhook_events")
+    .update({ processed_at: new Date().toISOString() })
+    .eq("gateway_event_id", eventId);
+  // Retried safely: recording the same payment twice changes nothing.
+  if (doneError) return new Response("Could not finish event", { status: 500 });
   return Response.json({ ok: true });
 }

@@ -19,7 +19,10 @@ function readRaw(): string | null {
 
 /* Signed-in shoppers: the bag is also saved to their account (see syncAccountBag). */
 const OWNER_KEY = "vybd.bag.owner";
+/** Set when the account's bag couldn't be read: this device's bag must be merged in, not replaced, next time. */
+const UNSYNCED_KEY = "vybd.bag.unsynced";
 let accountId: string | null = null;
+let retries = 0;
 let saveTimer: number | undefined;
 let syncing: Promise<void> | null = null;
 let knownDesigns: Design[] = [];
@@ -78,7 +81,25 @@ export function forgetAccountBag() {
   window.clearTimeout(saveTimer);
   accountId = null;
   setOwner(null);
+  setUnsynced(null);
   storeLocal([]);
+}
+
+function getUnsynced() {
+  try {
+    return window.localStorage.getItem(UNSYNCED_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setUnsynced(id: string | null) {
+  try {
+    if (id) window.localStorage.setItem(UNSYNCED_KEY, id);
+    else window.localStorage.removeItem(UNSYNCED_KEY);
+  } catch {
+    /* ignore */
+  }
 }
 
 /** Same item in both bags: keep the larger quantity instead of adding them up. */
@@ -104,14 +125,30 @@ async function syncAccountBag(designs: Design[]) {
     if (owner) forgetAccountBag();
     return;
   }
+  if (account.failed) {
+    // Couldn't read the saved bag. Keep this shopper's device bag (never another shopper's),
+    // save nothing over the account's, and merge the two once a read works.
+    if (owner && owner !== account.userId) forgetAccountBag();
+    setUnsynced(account.userId);
+    if (retries++ < 3) window.setTimeout(() => void syncAccountBag(knownDesigns).catch(() => {}), 15_000);
+    return;
+  }
+  retries = 0;
   const saved = parseBag(JSON.stringify(account.lines), designs);
   accountId = account.userId;
-  if (owner === account.userId) {
+  if (owner === account.userId && getUnsynced() === account.userId) {
+    // Items added while the account bag was unavailable are kept alongside the saved ones.
+    const merged = mergeBags(saved, parseBag(readRaw(), designs));
+    storeLocal(merged);
+    setUnsynced(null);
+    await saveAccountBag(account.userId, merged);
+  } else if (owner === account.userId) {
     storeLocal(saved);
   } else {
     const local = owner ? [] : parseBag(readRaw(), designs);
     const merged = mergeBags(saved, local);
     setOwner(account.userId);
+    setUnsynced(null);
     storeLocal(merged);
     if (local.length > 0) await saveAccountBag(account.userId, merged);
   }

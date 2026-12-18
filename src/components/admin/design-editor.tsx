@@ -246,7 +246,9 @@ export function StockGrid({ design }: { design: EditorDesign }) {
                       <td key={size} className="px-1 py-1.5">
                         {v ? (
                           <>
+                            <input type="hidden" name={`was:${v.id}`} value={v.stock} />
                             <input
+                              key={v.stock}
                               name={`stock:${v.id}`}
                               defaultValue={v.stock}
                               inputMode="numeric"

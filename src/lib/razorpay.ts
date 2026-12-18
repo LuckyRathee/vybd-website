@@ -14,6 +14,11 @@ export function razorpayKeys() {
   return { keyId, keySecret, ready: Boolean(keyId && keySecret) };
 }
 
+/** Taking payments also needs the webhook secret, or payments couldn't be confirmed if the browser drops off. */
+export function paymentsReady() {
+  return razorpayKeys().ready && Boolean(process.env.RAZORPAY_WEBHOOK_SECRET);
+}
+
 async function call<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
   const { keyId, keySecret, ready } = razorpayKeys();
   if (!ready) throw new Error("Razorpay keys are not set.");

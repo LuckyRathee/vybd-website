@@ -20,6 +20,7 @@ import {
   checkoutSignatureValid,
   createGatewayOrder,
   fetchPayment,
+  paymentsReady,
   razorpayKeys,
 } from "@/lib/razorpay";
 import { db } from "@/lib/supabase/admin";
@@ -77,7 +78,7 @@ export async function startPayment(
   rawCoupon?: unknown,
   rawSecond?: SecondDelivery | null,
 ): Promise<StartResult> {
-  if (!hasDatabase() || !razorpayKeys().ready) return { ok: false, error: "Payments are not switched on yet." };
+  if (!hasDatabase() || !paymentsReady()) return { ok: false, error: "Payments are not switched on yet." };
 
   const details = cleanDetails(rawDetails);
   const fieldErrors = checkDetails(details);
@@ -104,6 +105,10 @@ export async function startPayment(
 
   const { data, error } = await db().rpc("place_order", { p_order: orderRow(details, order, second), p_lines: order.lines });
   if (error) {
+    if (/coupon_used_up/.test(error.message))
+      return { ok: false, error: "That code has just been fully used. Remove it to check out." };
+    if (/coupon_unavailable/.test(error.message))
+      return { ok: false, error: "That code is no longer active. Remove it to check out." };
     if (/out_of_stock/.test(error.message)) {
       updateTag(CATALOGUE_TAG);
       return { ok: false, error: "A size in your bag just sold out. Check your bag and try again." };

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CheckoutForm } from "@/components/checkout-form";
 import { getSiteSettings } from "@/lib/catalogue";
-import { razorpayKeys } from "@/lib/razorpay";
+import { paymentsReady } from "@/lib/razorpay";
 import { hasDatabase } from "@/lib/supabase/env";
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ export default async function CheckoutPage() {
         Check<em>out</em>
       </h1>
       <p className="mt-3 font-mono text-xs text-muted uppercase">Guest checkout · no account needed</p>
-      <CheckoutForm shipping={shipping} paymentsReady={hasDatabase() && razorpayKeys().ready} />
+      <CheckoutForm shipping={shipping} paymentsReady={hasDatabase() && paymentsReady()} />
     </div>
   );
 }

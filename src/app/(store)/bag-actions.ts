@@ -10,7 +10,7 @@ import { db } from "@/lib/supabase/admin";
  * every browser. Guests keep the bag on their device only.
  */
 
-export type AccountBag = { userId: string; lines: BagLine[] };
+export type AccountBag = { userId: string; lines: BagLine[]; failed?: boolean };
 
 /** The saved bag of whoever is signed in, or null for guests. */
 export async function loadAccountBag(): Promise<AccountBag | null> {
@@ -19,7 +19,8 @@ export async function loadAccountBag(): Promise<AccountBag | null> {
   const { data, error } = await db().from("customer_bags").select("lines").eq("user_id", customer.id).maybeSingle();
   if (error) {
     console.error("loadAccountBag failed", error.message);
-    return { userId: customer.id, lines: [] };
+    // Not "empty": the caller must keep this device's bag and not save over the account's.
+    return { userId: customer.id, lines: [], failed: true };
   }
   return { userId: customer.id, lines: cleanBag(data?.lines ?? []) };
 }

@@ -188,34 +188,35 @@ export async function saveStock(id: string, _prev: ActionState, form: FormData):
   const { data: variants } = await db().from("variants").select("id, sku, stock, reserved").eq("design_id", id);
   if (!variants?.length) return { error: "Create the stock rows first." };
 
-  const changes: { id: string; stock: number; delta: number }[] = [];
+  // Compare with the stock the form showed (not today's), so only sizes the admin actually edited change.
+  const changes: { id: string; from: number; stock: number }[] = [];
   for (const v of variants) {
     const raw = String(form.get(`stock:${v.id}`) ?? "").trim();
     if (!/^\d{1,5}$/.test(raw)) return { error: `${v.sku}: enter a whole number.` };
     const next = Number(raw);
+    const wasRaw = String(form.get(`was:${v.id}`) ?? "");
+    const was = /^\d{1,5}$/.test(wasRaw) ? Number(wasRaw) : v.stock;
+    if (next === was) continue;
     if (next < v.reserved)
       return { error: `${v.sku}: ${v.reserved} are held by unpaid orders, so stock cannot go below that.` };
-    if (next !== v.stock) changes.push({ id: v.id, stock: next, delta: next - v.stock });
+    changes.push({ id: v.id, from: was, stock: next });
   }
   if (changes.length === 0) return { ok: "No changes." };
 
-  for (const c of changes) {
-    // Only update if nobody changed it since the form loaded.
-    const before = variants.find((v) => v.id === c.id)!;
-    const { data, error } = await db()
-      .from("variants")
-      .update({ stock: c.stock })
-      .eq("id", c.id)
-      .eq("stock", before.stock)
-      .select("id");
-    if (error) return { error: `Could not save ${before.sku}: ${error.message}` };
-    if (!data?.length) return { error: `${before.sku} changed while you were editing. Reload and try again.` };
-    await db().from("stock_changes").insert({
-      variant_id: c.id,
-      stock_delta: c.delta,
-      reason: "admin_edit",
-      admin_user_id: staff.id,
-    });
+  // One step in the database: each size changes only if it still has the stock this form showed,
+  // so a sale made while the form was open is never undone.
+  const { error } = await db().rpc("apply_stock_edits", {
+    p_design_id: id,
+    p_admin: staff.id,
+    p_changes: changes.map((c) => ({ id: c.id, from: c.from, to: c.stock })),
+  });
+  if (error) {
+    const sku = error.details || "A size";
+    if (error.message.includes("stock_conflict"))
+      return { error: `${sku} changed while you were editing (probably a sale). Reload and try again; nothing was saved.` };
+    if (error.message.includes("stock_below_held"))
+      return { error: `${sku}: units are now held by unpaid orders, so stock cannot go that low. Nothing was saved.` };
+    return { error: `Could not save stock: ${error.message}` };
   }
   updateTag(CATALOGUE_TAG);
   return { ok: `Saved ${changes.length} change${changes.length === 1 ? "" : "s"}.` };
