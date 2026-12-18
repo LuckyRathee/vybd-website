@@ -3,6 +3,7 @@ import { ClearAttention, OrderControls } from "@/components/admin/order-controls
 import { ShipmentPanel } from "@/components/admin/shipment-panel";
 import { PageHeader, Panel, rupees, StatusPill } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin/auth";
+import { shiprocketConfig } from "@/lib/shiprocket-booking";
 import { db } from "@/lib/supabase/admin";
 
 export const instant = false;
@@ -31,6 +32,33 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
   const payments = o.payments as P[];
   type U = { id: string; message: string; location: string; created_at: string };
   const updates = ((o.order_updates ?? []) as U[]).sort((a, b) => b.created_at.localeCompare(a.created_at));
+
+  const shipment = { courier: o.courier, tracking_number: o.tracking_number, tracking_url: o.tracking_url, expected_delivery: o.expected_delivery };
+  const srParcels = [
+    {
+      label: twoParcels ? `Parcel 1 · ${o.customer_name}` : "Parcel",
+      stage: o.sr_stage,
+      status: o.sr_status,
+      labelUrl: o.sr_label_url,
+      courier: o.courier,
+      awb: o.tracking_number,
+      manual: !o.sr_stage && !!o.tracking_number,
+    },
+    ...(twoParcels
+      ? [
+          {
+            label: `Parcel 2 · ${o.ship2_name}`,
+            stage: o.parcel2_sr_stage,
+            status: o.parcel2_sr_status,
+            labelUrl: o.parcel2_sr_label_url,
+            courier: o.parcel2_courier,
+            awb: o.parcel2_tracking_number,
+            manual: !o.parcel2_sr_stage && !!o.parcel2_tracking_number,
+          },
+        ]
+      : []),
+  ];
+  const srOn = Boolean(await shiprocketConfig());
 
   const timeline = [
     ["Placed", o.created_at],
@@ -81,11 +109,12 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
               <div className="flex justify-between font-bold"><dt>Total</dt><dd>{rupees(o.total)}</dd></div>
             </dl>
           </Panel>
-          <OrderControls id={o.id} status={o.status} isOwner={staff.role === "owner"} />
+          <OrderControls id={o.id} status={o.status} isOwner={staff.role === "owner"} shipment={shipment} />
           <ShipmentPanel
             id={o.id}
             status={o.status}
-            shipment={{ courier: o.courier, tracking_number: o.tracking_number, tracking_url: o.tracking_url, expected_delivery: o.expected_delivery }}
+            shipment={shipment}
+            shiprocket={{ on: srOn, parcels: srParcels }}
             parcel2={
               twoParcels
                 ? { courier: o.parcel2_courier, tracking_number: o.parcel2_tracking_number, tracking_url: o.parcel2_tracking_url }

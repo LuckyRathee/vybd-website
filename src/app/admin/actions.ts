@@ -281,8 +281,18 @@ export async function updateSettings(_prev: ActionState, form: FormData): Promis
   const email = String(form.get("support_email") ?? "").trim();
   const whatsapp = String(form.get("support_whatsapp") ?? "").replace(/[\s-]/g, "");
   const hours = String(form.get("support_hours") ?? "").trim();
+  const pickup = String(form.get("shiprocket_pickup") ?? "").trim();
+  const whole = (name: string, min: number, max: number) => {
+    const n = Number(String(form.get(name) ?? "").trim());
+    return Number.isInteger(n) && n >= min && n <= max ? n : null;
+  };
+  const weight = whole("parcel_weight_g", 50, 20000);
+  const box = { box_length_cm: whole("box_length_cm", 1, 200), box_breadth_cm: whole("box_breadth_cm", 1, 200), box_height_cm: whole("box_height_cm", 1, 200) };
 
   const fieldErrors: Record<string, string> = {};
+  if (pickup.length > 60) fieldErrors.shiprocket_pickup = "Keep it under 60 characters.";
+  if (weight === null) fieldErrors.parcel_weight_g = "Grams, 50 to 20000.";
+  for (const [k, v] of Object.entries(box)) if (v === null) fieldErrors[k] = "Whole cm, 1 to 200.";
   if (announcement.length > 80) fieldErrors.announcement = "Keep it under 80 characters.";
   if (shippingFee === "invalid") fieldErrors.shipping_fee = "Enter an amount in rupees, or leave empty.";
   if (threshold === "invalid") fieldErrors.free_shipping_threshold = "Enter an amount in rupees, or leave empty.";
@@ -300,6 +310,9 @@ export async function updateSettings(_prev: ActionState, form: FormData): Promis
       support_email: email || null,
       support_whatsapp: whatsapp || null,
       support_hours: hours || null,
+      shiprocket_pickup: pickup || null,
+      parcel_weight_g: weight,
+      ...box,
     })
     .eq("id", true);
   if (error) return { error: `Could not save: ${error.message}` };

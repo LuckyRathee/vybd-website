@@ -12,11 +12,16 @@ export type Settings = {
   support_email: string | null;
   support_whatsapp: string | null;
   support_hours: string | null;
+  shiprocket_pickup: string | null;
+  parcel_weight_g: number;
+  box_length_cm: number;
+  box_breadth_cm: number;
+  box_height_cm: number;
 };
 
 const rs = (p: number | null) => (p === null ? "" : String(p / 100));
 
-export function SettingsForm({ settings, canEdit }: { settings: Settings; canEdit: boolean }) {
+export function SettingsForm({ settings, canEdit, shiprocketLogin }: { settings: Settings; canEdit: boolean; shiprocketLogin: boolean }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(updateSettings, {});
   const fe = state.fieldErrors ?? {};
   return (
@@ -39,6 +44,32 @@ export function SettingsForm({ settings, canEdit }: { settings: Settings; canEdi
                 defaultValue={rs(settings.free_shipping_threshold)}
                 className={`${inputClass} font-mono`}
               />
+            </Field>
+          </div>
+        </Panel>
+        <Panel title="Shiprocket">
+          <p className="mb-4 text-sm">
+            {shiprocketLogin
+              ? settings.shiprocket_pickup
+                ? "On. Marking an order packed books it with Shiprocket: courier, tracking number, pickup and label."
+                : "The login is set. Add the pickup location to turn it on."
+              : "Off: the Shiprocket API login isn't set on the server yet."}
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Pickup location" hint="Its nickname in Shiprocket → Settings → Pickup Addresses. Empty = off" error={fe.shiprocket_pickup}>
+              <input name="shiprocket_pickup" defaultValue={settings.shiprocket_pickup ?? ""} maxLength={60} className={inputClass} />
+            </Field>
+            <Field label="Weight per packed hoodie (g)" error={fe.parcel_weight_g}>
+              <input name="parcel_weight_g" inputMode="numeric" defaultValue={settings.parcel_weight_g} className={`${inputClass} font-mono`} />
+            </Field>
+            <Field label="Box length (cm)" error={fe.box_length_cm}>
+              <input name="box_length_cm" inputMode="numeric" defaultValue={settings.box_length_cm} className={`${inputClass} font-mono`} />
+            </Field>
+            <Field label="Box width (cm)" error={fe.box_breadth_cm}>
+              <input name="box_breadth_cm" inputMode="numeric" defaultValue={settings.box_breadth_cm} className={`${inputClass} font-mono`} />
+            </Field>
+            <Field label="Box height per hoodie (cm)" hint="Grows with each hoodie in the parcel" error={fe.box_height_cm}>
+              <input name="box_height_cm" inputMode="numeric" defaultValue={settings.box_height_cm} className={`${inputClass} font-mono`} />
             </Field>
           </div>
         </Panel>
